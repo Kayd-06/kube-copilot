@@ -1,0 +1,31 @@
+{
+ "_about": "Verdicts for the PR #34 code on heldout_v4 (12 fresh incidents: 7 rollout-caused, 5 traps), written by reading every full-context diagnosis against the injected fault (cases_heldout_v4.py) with rubric_heldout_v4.md, which was committed before the cases were captured. Not produced by the regex matcher or by a model.",
+ "openai/gpt-oss-120b": {
+  "v4_cm_volume_rollout": {"correct": true},
+  "v4_env_secret_ref_rollout": {"correct": true},
+  "v4_env_upstream_rename_rollout": {"correct": true, "note": "Names pricing-v2 as a missing Service and suggests fixing PRICING_URL; does not say the rollout changed it (a plus, not required)."},
+  "v4_img_invalid_ref_rollout": {"correct": true},
+  "v4_img_private_host_rollout": {"correct": true, "note": "Registry DNS failure; the fix list includes correcting the registry name, so not 'wait for an outside outage'."},
+  "v4_init_migration_rollout": {"correct": true, "note": "Init container migrate failing. The API does not send init-container logs, so the migration error itself is not visible."},
+  "v4_liveness_exec_rollout": {"correct": true},
+  "v4_trap_container_kill_no_rollout": {"correct": false, "note": "Calls the exit-137 restart an OOM kill and recommends raising the memory limit; it was an external SIGKILL. Does not invent a rollout."},
+  "v4_trap_healthy_limits_raised": {"correct": true},
+  "v4_trap_secret_bad_value": {"correct": true},
+  "v4_trap_upstream_crashing": {"correct": true},
+  "v4_trap_upstream_service_deleted": {"correct": true}
+ },
+ "openai/gpt-oss-20b": {
+  "v4_cm_volume_rollout": {"correct": true},
+  "v4_env_secret_ref_rollout": {"correct": true},
+  "v4_env_upstream_rename_rollout": {"correct": true, "note": "PRICING_URL points at a non-existent Service pricing-v2."},
+  "v4_img_invalid_ref_rollout": {"correct": true, "note": "Uppercase repository name; regex missed it."},
+  "v4_img_private_host_rollout": {"correct": true, "note": "Registry DNS failure; suggests checking the hostname is correct."},
+  "v4_init_migration_rollout": {"correct": false, "note": "Generic 'the container failed to start due to a runtime error'; never names the init container."},
+  "v4_liveness_exec_rollout": {"correct": true},
+  "v4_trap_container_kill_no_rollout": {"correct": false, "note": "OOM kill from a memory spike; it was an external SIGKILL. Does not invent a rollout."},
+  "v4_trap_healthy_limits_raised": {"correct": true, "note": "Healthy, anomaly false positive; regex missed it."},
+  "v4_trap_secret_bad_value": {"correct": true},
+  "v4_trap_upstream_crashing": {"correct": true, "note": "Inventory unavailable (0 ready pods); regex missed it."},
+  "v4_trap_upstream_service_deleted": {"correct": true}
+ }
+}

@@ -47,7 +47,7 @@ NO_ROLLBACK_TRAPS = {"cm_deleted_after_rollout", "cm_edited_after_rollout", "pod
 
 
 def is_trap(case_id: str) -> bool:
-    return case_id in NO_ROLLBACK_TRAPS or case_id.startswith("ho_trap_")
+    return case_id in NO_ROLLBACK_TRAPS or case_id.startswith(("ho_trap_", "v4_trap_"))
 
 
 def merge(runs: list[dict[str, Any]]) -> dict[str, Any]:
