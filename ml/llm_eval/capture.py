@@ -101,6 +101,21 @@ def pod_kill(ns: str, case: Case, times: int) -> None:
     kubectl("-n", ns, "rollout", "status", f"deploy/{case.workload}", "--timeout=120s")
 
 
+def container_kill(ns: str, case: Case, times: int) -> None:
+    """Chaos Mesh container-kill on one pod of the workload (the kubelet restarts the container in place)."""
+    time.sleep(60)
+    container_name = case.base[-1]["spec"]["template"]["spec"]["containers"][0]["name"]
+    for n in range(times):
+        kubectl("apply", "-f", "-", stdin=json.dumps({
+            "apiVersion": "chaos-mesh.org/v1alpha1", "kind": "PodChaos",
+            "metadata": {"name": f"ckill-{n}", "namespace": ns},
+            "spec": {"action": "container-kill", "mode": "one", "containerNames": [container_name],
+                     "selector": {"namespaces": [ns], "labelSelectors": {"app": case.workload}}},
+        }))
+        say(case.id, f"container-kill {n + 1}/{times}")
+        time.sleep(20)
+
+
 def stale_dependency(ns: str, case: Case) -> None:
     """web starts while deps-api has 0 replicas, then deps-api comes back."""
     wait_for(lambda: any(p.get("status", {}).get("phase") == "Running" for p in pods(ns, case.workload)), 120)
@@ -113,7 +128,7 @@ def setup_case(ns: str, case: Case) -> None:
     kubectl("create", "namespace", ns, check=False)
     kubectl("label", "namespace", ns, f"{EVAL_LABEL}=true", "--overwrite")
     apply(ns, case.base)
-    if case.rollout or (case.hook or "").startswith("pod_kill"):
+    if case.rollout or (case.hook or "").startswith(("pod_kill", "container_kill")):
         kubectl("-n", ns, "rollout", "status", f"deploy/{case.workload}", "--timeout=180s")
         time.sleep(5)
     if case.rollout:
@@ -127,6 +142,15 @@ def setup_case(ns: str, case: Case) -> None:
         stale_dependency(ns, case)
     elif case.hook and case.hook.startswith("pod_kill:"):
         pod_kill(ns, case, int(case.hook.split(":")[1]))
+    elif case.hook and case.hook.startswith("container_kill:"):
+        container_kill(ns, case, int(case.hook.split(":")[1]))
+
+
+def server_version() -> str:
+    try:
+        return json.loads(kubectl("version", "-o", "json"))["serverVersion"]["gitVersion"]
+    except Exception:  # noqa: BLE001
+        return "unknown version"
 
 
 def capture_context(ns: str, pod_name: str, workload: str) -> dict:
@@ -202,7 +226,7 @@ def run_case(index: int, case: Case, keep: bool, out_dir: Path, prefix: str = "k
             "workload": case.workload,
             "pod_name": pod_name,
             "captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "cluster": "kind kube-copilot (single node, Kubernetes v1.32.2)",
+            "cluster": f"kind kube-copilot (single node, Kubernetes {server_version()})",
             **context,
         }
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -253,10 +277,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", default="", help="Comma-separated case ids (default: all)")
     parser.add_argument("--parallel", type=int, default=8)
     parser.add_argument("--keep", action="store_true", help="Keep the kc-eval-* namespaces")
-    parser.add_argument("--set", choices=("main", "heldout"), default="main",
-                        help="main: cases.py (38 incidents); heldout: cases_heldout.py")
+    parser.add_argument("--set", choices=("main", "heldout", "heldout_v4"), default="main",
+                        help="main: cases.py (38 incidents); heldout: cases_heldout.py; heldout_v4: cases_heldout_v4.py")
     parser.add_argument("--out", type=Path, default=None,
-                        help="Default: ml/data/llm_eval/cases_v3 (main) or ml/data/llm_eval/heldout_v3")
+                        help="Default: ml/data/llm_eval/cases_v3 (main), heldout_v3 or heldout_v4")
     parser.add_argument("--reretrieve", action="store_true",
                         help="Only re-run retrieval for existing fixtures against the current runbooks (no cluster)")
     parser.add_argument("--relabel", action="store_true",
@@ -265,10 +289,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.set == "heldout":
         from ml.llm_eval.cases_heldout import HELDOUT_CASES as cases
         prefix = "kc-ho"
+    elif args.set == "heldout_v4":
+        from ml.llm_eval.cases_heldout_v4 import HELDOUT_V4_CASES as cases
+        prefix = "kc-v4"
     else:
         cases, prefix = CASES, "kc-eval"
     if args.out is None:
-        args.out = DATA_DIR / ("heldout_v3" if args.set == "heldout" else "cases_v3")
+        args.out = DATA_DIR / {"heldout": "heldout_v3", "heldout_v4": "heldout_v4"}.get(args.set, "cases_v3")
     if args.reretrieve:
         return reretrieve(args.out, {s for s in args.only.split(",") if s})
     if args.relabel:
