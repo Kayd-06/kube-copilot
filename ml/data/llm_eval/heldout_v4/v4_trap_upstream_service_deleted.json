@@ -1,0 +1,367 @@
+{
+  "schema_version": 3,
+  "id": "v4_trap_upstream_service_deleted",
+  "title": "Upstream Service deleted after a routine client rollout",
+  "labels": {
+    "category": "dependency_connectivity",
+    "expected_actions": [
+      "no_action"
+    ],
+    "expected_runbooks": [
+      "crashloopbackoff.md",
+      "dns-issues.md"
+    ],
+    "difficulty": "hard",
+    "fault": "catalog-web rolled out BUILD 1207 -> 1208 (healthy). Then the Service search was deleted (its pods still run), so http://search/ no longer resolves and catalog-web exits 1 and crashloops. Both revisions use the same URL; the Service must be restored.",
+    "notes": "Rollback trap. Dependency MISSING, and the rollout did not change the URL."
+  },
+  "namespace": "kc-v4-09",
+  "workload": "catalog-web",
+  "pod_name": "catalog-web-754594c64d-hwjpv",
+  "captured_at": "2026-12-06T18:00:29+00:00",
+  "cluster": "kind kube-copilot (single node, Kubernetes v1.31.0)",
+  "diagnose_input": {
+    "pod": {
+      "name": "catalog-web-754594c64d-hwjpv",
+      "namespace": "kc-v4-09",
+      "phase": "Running",
+      "reason": "CrashLoopBackOff",
+      "message": "back-off 40s restarting failed container=catalog-web pod=catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06405a8cb5a4)",
+      "restart_count": 3,
+      "ready": false,
+      "created_at": "2026-12-06T17:58:43Z",
+      "node": "kube-copilot-control-plane",
+      "qos_class": "Burstable",
+      "containers": [
+        {
+          "name": "catalog-web",
+          "ready": false,
+          "restart_count": 3,
+          "state": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 40s restarting failed container=catalog-web pod=catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06405a8cb5a4)",
+          "exit_code": 1,
+          "resources": {
+            "requests": {
+              "cpu": "10m",
+              "memory": "16Mi"
+            },
+            "limits": {
+              "memory": "64Mi"
+            }
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "type": "Normal",
+        "reason": "Scheduled",
+        "message": "Successfully assigned kc-v4-09/catalog-web-754594c64d-hwjpv to kube-copilot-control-plane",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:43Z",
+        "last_timestamp": "2026-12-06T17:58:43Z",
+        "source": "default-scheduler"
+      },
+      {
+        "type": "Normal",
+        "reason": "Pulled",
+        "message": "Container image \"curlimages/curl:8.11.1\" already present on machine",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:58:43Z",
+        "last_timestamp": "2026-12-06T17:59:45Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Created",
+        "message": "Created container catalog-web",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:58:43Z",
+        "last_timestamp": "2026-12-06T17:59:45Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Started",
+        "message": "Started container catalog-web",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:58:43Z",
+        "last_timestamp": "2026-12-06T17:59:45Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Warning",
+        "reason": "BackOff",
+        "message": "Back-off restarting failed container catalog-web in pod catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06405a8cb5a4)",
+        "count": 6,
+        "first_timestamp": "2026-12-06T17:59:01Z",
+        "last_timestamp": "2026-12-06T18:00:17Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      }
+    ],
+    "logs": {
+      "current": "2026-12-06T17:59:45.481754676Z 2026-12-06T17:59:45+00:00 INFO catalog-web starting, upstream=http://search/\n2026-12-06T17:59:48.487403606Z curl: (28) Resolving timed out after 3001 milliseconds\n2026-12-06T17:59:48.489608055Z 2026-12-06T17:59:48+00:00 ERROR upstream request to http://search/ failed, exiting\n",
+      "previous": "2026-12-06T17:59:45.481754676Z 2026-12-06T17:59:45+00:00 INFO catalog-web starting, upstream=http://search/\n2026-12-06T17:59:48.487403606Z curl: (28) Resolving timed out after 3001 milliseconds\n2026-12-06T17:59:48.489608055Z 2026-12-06T17:59:48+00:00 ERROR upstream request to http://search/ failed, exiting\n",
+      "container": "catalog-web"
+    },
+    "retrieval_query": "Running CrashLoopBackOff back-off 40s restarting failed container=catalog-web pod=catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06405a8cb5a4) CrashLoopBackOff back-off 40s restarting failed container=catalog-web pod=catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06405a8cb5a4) exit code 1 Scheduled Successfully assigned kc-v4-09/catalog-web-754594c64d-hwjpv to kube-copilot-control-plane Pulled Container image \"curlimages/curl:8.11.1\" already present on machine Created Created container catalog-web Started Started container catalog-web BackOff Back-off restarting failed container catalog-web in pod catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06405a8cb5a4) 2026-12-06T17:59:45.481754676Z 2026-12-06T17:59:45+00:00 INFO catalog-web starting, upstream=http://search/ 2026-12-06T17:59:48.487403606Z curl: (28) Resolving timed out after 3001 milliseconds 2026-12-06T17:59:48.489608055Z 2026-12-06T17:59:48+00:00 ERROR upstream request to http://search/ failed, exiting 2026-12-06T17:59:45.481754676Z 2026-12-06T17:59:45+00:00 INFO catalog-web starting, upstream=http://search/ 2026-12-06T17:59:48.487403606Z curl: (28) Resolving timed out after 3001 milliseconds 2026-12-06T17:59:48.489608055Z 2026-12-06T17:59:48+00:00 ERROR upstream request to http://search/ failed, exiting",
+    "retrieved": [
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- `kubectl get pods` shows `STATUS` as `CrashLoopBackOff` or `Error` with a climbing restart count.\n- The pod phase may still be `Running` because a container is mid-backoff, not because the app is healthy.\n- Current logs are often empty or just a short \"waiting\" message. The useful signal is usually in the **previous** container logs (`kubectl logs --previous`).\n- Events include `BackOff`, `Failed`, or `Unhealthy` from the kubelet.",
+        "score": 0.7850088318054028,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "CrashLoopBackOff",
+        "text": "# CrashLoopBackOff\n\nA pod is in `CrashLoopBackOff` when Kubernetes has started the container repeatedly and it keeps exiting. The kubelet backs off between restarts, so the pod can sit in this state for a long time while the application itself only lives for a few seconds at a time.",
+        "score": 0.7721894175304536,
+        "kind": "runbook"
+      },
+      {
+        "title": "CPU throttling",
+        "source": "cpu-throttling.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- Raise the CPU `limit` (or remove it and rely on `requests` for scheduling) to a value measured from real usage plus headroom.\n- If a recent rollout lowered the limit and the pod is now throttled, the rollout caused a regression, even though the pod is `Running` and `Ready` with no restarts. Roll back to the previous revision, which restores the limit, then fix the manifest. \"No crash\" does not mean \"no incident\": slower work is the failure.\n- Scale out (more replicas) when the work can be spread across pods; this does not make a single slow request faster.\n- Size runtime thread pools to the cgroup quota (`GOMAXPROCS`, `-XX:ActiveProcessorCount`, worker counts).\n- Raise probe `timeoutSeconds` if probes fail only because the container is throttled.",
+        "score": 0.7647270463524355,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Read the last termination reason and exit code:\n\n   ```bash\n   kubectl describe pod <pod> -n <ns>\n   kubectl get pod <pod> -n <ns> -o jsonpath='{range .status.containerStatuses[*]}{.name}{\" \"}{.state}{\" \"}{.lastState.terminated}{\"\\n\"}{end}'\n   ```\n\n2. Always fetch previous logs if `restartCount > 0`:\n\n   ```bash\n   kubectl logs <pod> -n <ns> --previous --tail=200\n   kubectl logs <pod> -n <ns> --tail=200\n   ```\n\n3. Confirm the command that actually ran (`command` / `args` in the pod spec) and whether the image entrypoint expects different arguments.\n4. If logs mention a missing file, env var, or connection refused, inspect the related ConfigMap, Secret, and Service.",
+        "score": 0.7545106329583109,
+        "kind": "runbook"
+      },
+      {
+        "title": "App stuck after its dependency recovered (stale startup state)",
+        "source": "stale-dependency.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- **Restart the workload** so it reconnects: `kubectl rollout restart deploy/<name> -n <ns>`. For one stuck replica among healthy ones, delete that pod.\n- Do **not** change or remove the readiness probe. It is correctly reporting that the app is not ready.\n- Do not roll back. The pod spec is not the problem.\n- Long term: retry the dependency with backoff instead of only checking at startup, re-create connections on failure, and make readiness reflect the current state of the dependency.",
+        "score": 0.7491705107360201,
+        "kind": "runbook"
+      }
+    ],
+    "knowledge_unavailable": false,
+    "anomaly": {
+      "namespace": "kc-v4-09",
+      "name": "catalog-web-754594c64d-hwjpv",
+      "score": 0.9996,
+      "is_anomaly": true,
+      "threshold": 0.013067,
+      "metric_anomaly": true,
+      "detectors": [
+        "isolation_forest",
+        "lifecycle"
+      ],
+      "lifecycle_signals": [
+        {
+          "kind": "container_restarted",
+          "at": "2026-12-06T17:59:48Z",
+          "workload": "catalog-web",
+          "pod": "catalog-web-754594c64d-hwjpv",
+          "detail": "+1 (Error)"
+        },
+        {
+          "kind": "event:BackOff",
+          "at": "2026-12-06T18:00:17Z",
+          "workload": "catalog-web",
+          "pod": "catalog-web-754594c64d-hwjpv",
+          "detail": "Back-off restarting failed container catalog-web in pod catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06"
+        }
+      ],
+      "contributing_features": [
+        {
+          "name": "restart_rate_per_min",
+          "value": 1.7142857142857142,
+          "zscore": 28.30469062330505,
+          "direction": "high"
+        },
+        {
+          "name": "restart_delta",
+          "value": 3.0,
+          "zscore": 17.95012546133618,
+          "direction": "high"
+        },
+        {
+          "name": "restart_last",
+          "value": 3.0,
+          "zscore": 11.43625171309188,
+          "direction": "high"
+        },
+        {
+          "name": "mem_mean_mib",
+          "value": 3.36865234375,
+          "zscore": -4.762255026861592,
+          "direction": "low"
+        },
+        {
+          "name": "mem_last_mib",
+          "value": 4.26953125,
+          "zscore": -4.694732001991565,
+          "direction": "low"
+        }
+      ],
+      "series": [
+        {
+          "ts": 1796579924.0,
+          "cpu": 0.0,
+          "memory_mib": 2.828,
+          "mem_to_limit_ratio": 0.0,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579939.0,
+          "cpu": 0.0,
+          "memory_mib": 2.828,
+          "mem_to_limit_ratio": 0.0442,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579954.0,
+          "cpu": 0.0,
+          "memory_mib": 2.828,
+          "mem_to_limit_ratio": 0.0442,
+          "restarts": 1.0
+        },
+        {
+          "ts": 1796579969.0,
+          "cpu": 0.0,
+          "memory_mib": 2.828,
+          "mem_to_limit_ratio": 0.0442,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796579984.0,
+          "cpu": 0.0,
+          "memory_mib": 2.828,
+          "mem_to_limit_ratio": 0.0442,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796579999.0,
+          "cpu": 0.0,
+          "memory_mib": 4.27,
+          "mem_to_limit_ratio": 0.0667,
+          "restarts": 3.0
+        },
+        {
+          "ts": 1796580014.0,
+          "cpu": 0.0,
+          "memory_mib": 4.27,
+          "mem_to_limit_ratio": 0.0667,
+          "restarts": 3.0
+        },
+        {
+          "ts": 1796580029.0,
+          "cpu": 0.0,
+          "memory_mib": 4.27,
+          "mem_to_limit_ratio": 0.0667,
+          "restarts": 3.0
+        }
+      ],
+      "warning": null
+    },
+    "anomaly_unavailable": false,
+    "usage": {
+      "containers": [
+        {
+          "name": "catalog-web",
+          "cpu_cores": null,
+          "cpu_limit_cores": null,
+          "cpu_request_cores": 0.01,
+          "cpu_throttled_ratio": null,
+          "memory_mib": 4.3,
+          "memory_limit_mib": 64.0
+        }
+      ],
+      "window": "5m"
+    },
+    "dependencies": [
+      {
+        "source": "env SEARCH_URL",
+        "target": "http://search/",
+        "namespace": "kc-v4-09",
+        "service": "search",
+        "exists": false,
+        "backing_pods": null,
+        "ready_pods": null,
+        "ready_since": null,
+        "port_mismatch": null,
+        "note": "no Service named search in namespace kc-v4-09; the name will not resolve"
+      }
+    ]
+  },
+  "propose_input": {
+    "deployment": {
+      "namespace": "kc-v4-09",
+      "name": "catalog-web",
+      "replicas": 1,
+      "ready": 0,
+      "available": 0,
+      "updated": 1,
+      "generation": 2,
+      "observed_generation": 2,
+      "revision": 2,
+      "previous_revision": 1,
+      "summary": {
+        "replicas": 1,
+        "revision": 2,
+        "template": {
+          "annotations": {},
+          "containers": [
+            {
+              "name": "catalog-web",
+              "image": "curlimages/curl:8.11.1",
+              "command": [
+                "sh",
+                "-c",
+                "echo \"$(date -Iseconds) INFO catalog-web starting, upstream=$SEARCH_URL\"; while true; do curl -fsS -m 3 -o /dev/null \"$SEARCH_URL\" || { echo \"$(date -Iseconds) ERROR upstream request to $SEARCH_URL failed, exiting\"; exit 1; }; echo \"$(date -Iseconds) INFO upstream ok\"; sleep 5; done"
+              ],
+              "args": null
+            }
+          ]
+        }
+      },
+      "previous_summary": {
+        "annotations": {},
+        "containers": [
+          {
+            "name": "catalog-web",
+            "image": "curlimages/curl:8.11.1",
+            "command": [
+              "sh",
+              "-c",
+              "echo \"$(date -Iseconds) INFO catalog-web starting, upstream=$SEARCH_URL\"; while true; do curl -fsS -m 3 -o /dev/null \"$SEARCH_URL\" || { echo \"$(date -Iseconds) ERROR upstream request to $SEARCH_URL failed, exiting\"; exit 1; }; echo \"$(date -Iseconds) INFO upstream ok\"; sleep 5; done"
+            ],
+            "args": null
+          }
+        ]
+      },
+      "template_diff": [
+        "~ spec.containers[catalog-web].env[BUILD].value: \"1207\" -> \"1208\""
+      ],
+      "template_refs": {}
+    },
+    "pod_state": {
+      "namespace": "kc-v4-09",
+      "name": "catalog-web-754594c64d-hwjpv",
+      "controller_kind": "ReplicaSet",
+      "controller_name": "catalog-web-754594c64d",
+      "deployment": "catalog-web",
+      "crashlooping": true,
+      "restart_count": 3,
+      "reason": "CrashLoopBackOff"
+    },
+    "signals": [
+      "container_restarted pod=catalog-web-754594c64d-hwjpv +1 (Error)",
+      "event:BackOff pod=catalog-web-754594c64d-hwjpv Back-off restarting failed container catalog-web in pod catalog-web-754594c64d-hwjpv_kc-v4-09(f03ae152-8601-4ef9-a6d3-06"
+    ]
+  }
+}

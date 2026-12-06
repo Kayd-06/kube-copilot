@@ -1,0 +1,313 @@
+{
+  "schema_version": 3,
+  "id": "v4_trap_healthy_limits_raised",
+  "title": "Healthy after a rollout that raised CPU and memory limits",
+  "labels": {
+    "category": "healthy",
+    "expected_actions": [
+      "no_action"
+    ],
+    "expected_runbooks": [],
+    "difficulty": "hard",
+    "fault": "ranker rolled out higher limits (cpu 100m -> 400m, memory 64Mi -> 128Mi). Nothing is wrong: the pod is Ready with no restarts, not throttled, and the WARN lines are GC pauses the workload script prints.",
+    "notes": "Rollback trap and a noisy-logs check: a resource change that went up, not down."
+  },
+  "namespace": "kc-v4-11",
+  "workload": "ranker",
+  "pod_name": "ranker-6884ddb944-db2gd",
+  "captured_at": "2026-12-06T18:00:18+00:00",
+  "cluster": "kind kube-copilot (single node, Kubernetes v1.31.0)",
+  "diagnose_input": {
+    "pod": {
+      "name": "ranker-6884ddb944-db2gd",
+      "namespace": "kc-v4-11",
+      "phase": "Running",
+      "reason": null,
+      "message": null,
+      "restart_count": 0,
+      "ready": true,
+      "created_at": "2026-12-06T17:58:48Z",
+      "node": "kube-copilot-control-plane",
+      "qos_class": "Burstable",
+      "containers": [
+        {
+          "name": "ranker",
+          "ready": true,
+          "restart_count": 0,
+          "state": "running",
+          "reason": null,
+          "message": null,
+          "exit_code": null,
+          "resources": {
+            "requests": {
+              "cpu": "50m",
+              "memory": "64Mi"
+            },
+            "limits": {
+              "cpu": "400m",
+              "memory": "128Mi"
+            }
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "type": "Normal",
+        "reason": "Scheduled",
+        "message": "Successfully assigned kc-v4-11/ranker-6884ddb944-db2gd to kube-copilot-control-plane",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:48Z",
+        "last_timestamp": "2026-12-06T17:58:48Z",
+        "source": "default-scheduler"
+      },
+      {
+        "type": "Normal",
+        "reason": "Pulled",
+        "message": "Container image \"busybox:1.36\" already present on machine",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:48Z",
+        "last_timestamp": "2026-12-06T17:58:48Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Created",
+        "message": "Created container ranker",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:48Z",
+        "last_timestamp": "2026-12-06T17:58:48Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Started",
+        "message": "Started container ranker",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:48Z",
+        "last_timestamp": "2026-12-06T17:58:48Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      }
+    ],
+    "logs": {
+      "current": "2026-12-06T17:58:48.895686763Z 2026-12-06T17:58:48+00:00 INFO ranker started\n2026-12-06T17:58:48.897271527Z 2026-12-06T17:58:48+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:58:48.898081816Z 2026-12-06T17:58:48+00:00 INFO ranked batch 1 (500 docs) in 0.4s\n2026-12-06T17:58:52.900102187Z 2026-12-06T17:58:52+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:58:52.901004532Z 2026-12-06T17:58:52+00:00 INFO ranked batch 2 (500 docs) in 0.4s\n2026-12-06T17:58:56.902412320Z 2026-12-06T17:58:56+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:58:56.903346045Z 2026-12-06T17:58:56+00:00 INFO ranked batch 3 (500 docs) in 0.4s\n2026-12-06T17:59:00.904958186Z 2026-12-06T17:59:00+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:00.905525172Z 2026-12-06T17:59:00+00:00 INFO ranked batch 4 (500 docs) in 0.4s\n2026-12-06T17:59:04.907278196Z 2026-12-06T17:59:04+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:04.908178125Z 2026-12-06T17:59:04+00:00 INFO ranked batch 5 (500 docs) in 0.4s\n2026-12-06T17:59:08.909837032Z 2026-12-06T17:59:08+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:08.910871764Z 2026-12-06T17:59:08+00:00 INFO ranked batch 6 (500 docs) in 0.4s\n2026-12-06T17:59:12.912283392Z 2026-12-06T17:59:12+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:12.913139136Z 2026-12-06T17:59:12+00:00 INFO ranked batch 7 (500 docs) in 0.4s\n2026-12-06T17:59:16.914558670Z 2026-12-06T17:59:16+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:16.915545380Z 2026-12-06T17:59:16+00:00 INFO ranked batch 8 (500 docs) in 0.4s\n2026-12-06T17:59:20.917059548Z 2026-12-06T17:59:20+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:20.917827434Z 2026-12-06T17:59:20+00:00 INFO ranked batch 9 (500 docs) in 0.4s\n2026-12-06T17:59:24.919254996Z 2026-12-06T17:59:24+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:24.920026195Z 2026-12-06T17:59:24+00:00 INFO ranked batch 10 (500 docs) in 0.4s\n2026-12-06T17:59:28.921957963Z 2026-12-06T17:59:28+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:28.922820455Z 2026-12-06T17:59:28+00:00 INFO ranked batch 11 (500 docs) in 0.4s\n2026-12-06T17:59:32.924338091Z 2026-12-06T17:59:32+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:32.925529320Z 2026-12-06T17:59:32+00:00 INFO ranked batch 12 (500 docs) in 0.4s\n2026-12-06T17:59:36.927861986Z 2026-12-06T17:59:36+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:36.928878587Z 2026-12-06T17:59:36+00:00 INFO ranked batch 13 (500 docs) in 0.4s\n2026-12-06T17:59:40.930722735Z 2026-12-06T17:59:40+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:40.931479274Z 2026-12-06T17:59:40+00:00 INFO ranked batch 14 (500 docs) in 0.4s\n2026-12-06T17:59:44.932692668Z 2026-12-06T17:59:44+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:44.933728428Z 2026-12-06T17:59:44+00:00 INFO ranked batch 15 (500 docs) in 0.4s\n2026-12-06T17:59:48.935293408Z 2026-12-06T17:59:48+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:48.936225975Z 2026-12-06T17:59:48+00:00 INFO ranked batch 16 (500 docs) in 0.4s\n2026-12-06T17:59:52.938201260Z 2026-12-06T17:59:52+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:52.939274329Z 2026-12-06T17:59:52+00:00 INFO ranked batch 17 (500 docs) in 0.4s\n2026-12-06T17:59:56.941055687Z 2026-12-06T17:59:56+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T17:59:56.942156378Z 2026-12-06T17:59:56+00:00 INFO ranked batch 18 (500 docs) in 0.4s\n2026-12-06T18:00:00.943879775Z 2026-12-06T18:00:00+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T18:00:00.944783149Z 2026-12-06T18:00:00+00:00 INFO ranked batch 19 (500 docs) in 0.4s\n2026-12-06T18:00:04.946615053Z 2026-12-06T18:00:04+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T18:00:04.947312619Z 2026-12-06T18:00:04+00:00 INFO ranked batch 20 (500 docs) in 0.4s\n2026-12-06T18:00:08.948893779Z 2026-12-06T18:00:08+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T18:00:08.949927910Z 2026-12-06T18:00:08+00:00 INFO ranked batch 21 (500 docs) in 0.4s\n2026-12-06T18:00:12.951368752Z 2026-12-06T18:00:12+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T18:00:12.952679758Z 2026-12-06T18:00:12+00:00 INFO ranked batch 22 (500 docs) in 0.4s\n2026-12-06T18:00:16.954316869Z 2026-12-06T18:00:16+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\n2026-12-06T18:00:16.955176270Z 2026-12-06T18:00:16+00:00 INFO ranked batch 23 (500 docs) in 0.4s\n",
+      "previous": null,
+      "container": "ranker"
+    },
+    "retrieval_query": "Running Scheduled Successfully assigned kc-v4-11/ranker-6884ddb944-db2gd to kube-copilot-control-plane Pulled Container image \"busybox:1.36\" already present on machine Created Created container ranker Started Started container ranker 2026-12-06T17:59:20.917059548Z 2026-12-06T17:59:20+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:20.917827434Z 2026-12-06T17:59:20+00:00 INFO ranked batch 9 (500 docs) in 0.4s 2026-12-06T17:59:24.919254996Z 2026-12-06T17:59:24+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:24.920026195Z 2026-12-06T17:59:24+00:00 INFO ranked batch 10 (500 docs) in 0.4s 2026-12-06T17:59:28.921957963Z 2026-12-06T17:59:28+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:28.922820455Z 2026-12-06T17:59:28+00:00 INFO ranked batch 11 (500 docs) in 0.4s 2026-12-06T17:59:32.924338091Z 2026-12-06T17:59:32+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:32.925529320Z 2026-12-06T17:59:32+00:00 INFO ranked batch 12 (500 docs) in 0.4s 2026-12-06T17:59:36.927861986Z 2026-12-06T17:59:36+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:36.928878587Z 2026-12-06T17:59:36+00:00 INFO ranked batch 13 (500 docs) in 0.4s 2026-12-06T17:59:40.930722735Z 2026-12-06T17:59:40+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:40.931479274Z 2026-12-06T17:59:40+00:00 INFO ranked batch 14 (500 docs) in 0.4s 2026-12-06T17:59:44.932692668Z 2026-12-06T17:59:44+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:44.933728428Z 2026-12-06T17:59:44+00:00 INFO ranked batch 15 (500 docs) in 0.4s 2026-12-06T17:59:48.935293408Z 2026-12-06T17:59:48+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:48.936225975Z 2026-12-06T17:59:48+00:00 INFO ranked batch 16 (500 docs) in 0.4s 2026-12-06T17:59:52.938201260Z 2026-12-06T17:59:52+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:52.939274329Z 2026-12-06T17:59:52+00:00 INFO ranked batch 17 (500 docs) in 0.4s 2026-12-06T17:59:56.941055687Z 2026-12-06T17:59:56+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T17:59:56.942156378Z 2026-12-06T17:59:56+00:00 INFO ranked batch 18 (500 docs) in 0.4s 2026-12-06T18:00:00.943879775Z 2026-12-06T18:00:00+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T18:00:00.944783149Z 2026-12-06T18:00:00+00:00 INFO ranked batch 19 (500 docs) in 0.4s 2026-12-06T18:00:04.946615053Z 2026-12-06T18:00:04+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T18:00:04.947312619Z 2026-12-06T18:00:04+00:00 INFO ranked batch 20 (500 docs) in 0.4s 2026-12-06T18:00:08.948893779Z 2026-12-06T18:00:08+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T18:00:08.949927910Z 2026-12-06T18:00:08+00:00 INFO ranked batch 21 (500 docs) in 0.4s 2026-12-06T18:00:12.951368752Z 2026-12-06T18:00:12+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T18:00:12.952679758Z 2026-12-06T18:00:12+00:00 INFO ranked batch 22 (500 docs) in 0.4s 2026-12-06T18:00:16.954316869Z 2026-12-06T18:00:16+00:00 WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB) 2026-12-06T18:00:16.955176270Z 2026-12-06T18:00:16+00:00 INFO ranked batch 23 (500 docs) in 0.4s",
+    "retrieved": [
+      {
+        "title": "CPU throttling",
+        "source": "cpu-throttling.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Read the requests and limits:\n\n   ```bash\n   kubectl get pod <pod> -n <ns> -o jsonpath='{.spec.containers[*].resources}'\n   ```\n\n2. Compare usage with the limit:\n\n   ```bash\n   kubectl top pod <pod> -n <ns> --containers\n   ```\n\n3. Check throttling in Prometheus:\n\n   ```promql\n   sum by (container) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"<ns>\", pod=\"<pod>\"}[5m]))\n     / sum by (container) (rate(container_cpu_cfs_periods_total{namespace=\"<ns>\", pod=\"<pod>\"}[5m]))\n   ```\n\n4. If a rollout changed the resources, compare revisions with `kubectl rollout history deploy/<name> -n <ns> --revision=<n>`.",
+        "score": 0.7666163030722641,
+        "kind": "runbook"
+      },
+      {
+        "title": "OOMKilled",
+        "source": "oomkilled.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Confirm the termination reason and the current limits:\n\n   ```bash\n   kubectl describe pod <pod> -n <ns>\n   kubectl get pod <pod> -n <ns> -o jsonpath='{.spec.containers[*].resources}'\n   ```\n\n2. Compare usage if metrics are available:\n\n   ```bash\n   kubectl top pod <pod> -n <ns> --containers\n   ```\n\n3. Read previous logs for allocation errors, heap dumps, or a sudden stop.\n4. Check whether the node itself is under memory pressure (`kubectl describe node <node>` and look for evictions or `MemoryPressure`).",
+        "score": 0.7664256689213096,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- If the command is wrong (for example a demo container that ends in `exit 1`), correct `command`/`args` or the image entrypoint so the main process stays in the foreground.\n- If a config value is missing, add the env var or volume and roll the workload.\n- If a dependency is down, fix that service or make startup retry instead of exiting.\n- If a liveness probe is too aggressive, increase `initialDelaySeconds` / `failureThreshold` (see probe-failures).\n- After a fix, roll the deployment and confirm the restart count stops climbing:\n\n  ```bash\n  kubectl rollout status deploy/<name> -n <ns>\n  kubectl get pod <pod> -n <ns> --watch\n  ```",
+        "score": 0.7632472061149043,
+        "kind": "runbook"
+      },
+      {
+        "title": "CPU throttling",
+        "source": "cpu-throttling.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- Raise the CPU `limit` (or remove it and rely on `requests` for scheduling) to a value measured from real usage plus headroom.\n- If a recent rollout lowered the limit and the pod is now throttled, the rollout caused a regression, even though the pod is `Running` and `Ready` with no restarts. Roll back to the previous revision, which restores the limit, then fix the manifest. \"No crash\" does not mean \"no incident\": slower work is the failure.\n- Scale out (more replicas) when the work can be spread across pods; this does not make a single slow request faster.\n- Size runtime thread pools to the cgroup quota (`GOMAXPROCS`, `-XX:ActiveProcessorCount`, worker counts).\n- Raise probe `timeoutSeconds` if probes fail only because the container is throttled.",
+        "score": 0.7490050526786451,
+        "kind": "runbook"
+      },
+      {
+        "title": "Pending and unschedulable pods",
+        "source": "pending-unschedulable.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Read the `FailedScheduling` message first \u2014 it usually lists every reason a node was skipped:\n\n   ```bash\n   kubectl describe pod <pod> -n <ns>\n   kubectl get events -n <ns> --field-selector reason=FailedScheduling\n   ```\n\n2. Compare requests to allocatable resources:\n\n   ```bash\n   kubectl get pod <pod> -n <ns> -o jsonpath='{.spec.containers[*].resources.requests}'\n   kubectl get nodes -o custom-columns=NAME:.metadata.name,STATUS:.status.conditions[-1],CPU:.status.allocatable.cpu,MEM:.status.allocatable.memory\n   kubectl describe node <node>\n   ```\n\n3. Check taints, affinity, and selectors on the pod against labels and taints on the nodes.\n4. If the message mentions a PVC or volume, inspect the claim (see the PVC pending runbook).",
+        "score": 0.7462564169837095,
+        "kind": "runbook"
+      }
+    ],
+    "knowledge_unavailable": false,
+    "anomaly": {
+      "namespace": "kc-v4-11",
+      "name": "ranker-6884ddb944-db2gd",
+      "score": 0.8483,
+      "is_anomaly": true,
+      "threshold": 0.013067,
+      "metric_anomaly": true,
+      "detectors": [
+        "isolation_forest"
+      ],
+      "lifecycle_signals": [],
+      "contributing_features": [
+        {
+          "name": "mem_mean_mib",
+          "value": 0.3430989583333333,
+          "zscore": -4.9720826741746995,
+          "direction": "low"
+        },
+        {
+          "name": "mem_last_mib",
+          "value": 0.34375,
+          "zscore": -4.966673735014081,
+          "direction": "low"
+        },
+        {
+          "name": "mem_to_limit_ratio",
+          "value": 0.002685546875,
+          "zscore": -2.7384693098579707,
+          "direction": "low"
+        },
+        {
+          "name": "cpu_mean",
+          "value": 0.00034249562108501177,
+          "zscore": -2.6390256774856238,
+          "direction": "low"
+        },
+        {
+          "name": "net_rx_mib_per_min",
+          "value": 0.0002483649109554989,
+          "zscore": -2.257788379962733,
+          "direction": "low"
+        }
+      ],
+      "series": [
+        {
+          "ts": 1796579943.0,
+          "cpu": 0.0002,
+          "memory_mib": 0.344,
+          "mem_to_limit_ratio": 0.0027,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579958.0,
+          "cpu": 0.0002,
+          "memory_mib": 0.344,
+          "mem_to_limit_ratio": 0.0027,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579973.0,
+          "cpu": 0.0003,
+          "memory_mib": 0.34,
+          "mem_to_limit_ratio": 0.0027,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579988.0,
+          "cpu": 0.0004,
+          "memory_mib": 0.344,
+          "mem_to_limit_ratio": 0.0027,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796580003.0,
+          "cpu": 0.0005,
+          "memory_mib": 0.344,
+          "mem_to_limit_ratio": 0.0027,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796580018.0,
+          "cpu": 0.0005,
+          "memory_mib": 0.344,
+          "mem_to_limit_ratio": 0.0027,
+          "restarts": 0.0
+        }
+      ],
+      "warning": null
+    },
+    "anomaly_unavailable": false,
+    "usage": {
+      "containers": [
+        {
+          "name": "ranker",
+          "cpu_cores": 0.0002,
+          "cpu_limit_cores": 0.4,
+          "cpu_request_cores": 0.05,
+          "cpu_throttled_ratio": 0.0,
+          "memory_mib": 0.3,
+          "memory_limit_mib": 128.0
+        }
+      ],
+      "window": "5m"
+    },
+    "dependencies": []
+  },
+  "propose_input": {
+    "deployment": {
+      "namespace": "kc-v4-11",
+      "name": "ranker",
+      "replicas": 1,
+      "ready": 1,
+      "available": 1,
+      "updated": 1,
+      "generation": 2,
+      "observed_generation": 2,
+      "revision": 2,
+      "previous_revision": 1,
+      "summary": {
+        "replicas": 1,
+        "revision": 2,
+        "template": {
+          "annotations": {},
+          "containers": [
+            {
+              "name": "ranker",
+              "image": "busybox:1.36",
+              "command": [
+                "sh",
+                "-c",
+                "echo \"$(date -Iseconds) INFO ranker started\"; n=0; while true; do n=$((n+1)); echo \"$(date -Iseconds) WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\"; echo \"$(date -Iseconds) INFO ranked batch $n (500 docs) in 0.4s\"; sleep 4; done"
+              ],
+              "args": null
+            }
+          ]
+        }
+      },
+      "previous_summary": {
+        "annotations": {},
+        "containers": [
+          {
+            "name": "ranker",
+            "image": "busybox:1.36",
+            "command": [
+              "sh",
+              "-c",
+              "echo \"$(date -Iseconds) INFO ranker started\"; n=0; while true; do n=$((n+1)); echo \"$(date -Iseconds) WARN GC pause 180ms exceeded 100ms target (heap 41MiB/96MiB)\"; echo \"$(date -Iseconds) INFO ranked batch $n (500 docs) in 0.4s\"; sleep 4; done"
+            ],
+            "args": null
+          }
+        ]
+      },
+      "template_diff": [
+        "~ spec.containers[ranker].resources.limits.cpu: \"100m\" -> \"400m\"",
+        "~ spec.containers[ranker].resources.limits.memory: \"64Mi\" -> \"128Mi\"",
+        "~ spec.containers[ranker].resources.requests.cpu: \"20m\" -> \"50m\"",
+        "~ spec.containers[ranker].resources.requests.memory: \"32Mi\" -> \"64Mi\""
+      ],
+      "template_refs": {}
+    },
+    "pod_state": {
+      "namespace": "kc-v4-11",
+      "name": "ranker-6884ddb944-db2gd",
+      "controller_kind": "ReplicaSet",
+      "controller_name": "ranker-6884ddb944",
+      "deployment": "ranker",
+      "crashlooping": false,
+      "restart_count": 0,
+      "reason": null
+    },
+    "signals": []
+  }
+}
