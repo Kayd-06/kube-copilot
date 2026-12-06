@@ -1,0 +1,714 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "base_url": "https://api.groq.com/openai/v1",
+  "status": "partial",
+  "stopped_reason": "in progress: 11 of 34 calls",
+  "started_at": "2026-12-06T19:10:39+00:00",
+  "finished_at": "2026-12-06T19:16:49+00:00",
+  "variants": [
+    "full"
+  ],
+  "tasks": [
+    "diagnose",
+    "propose"
+  ],
+  "dataset": {
+    "cases": 17,
+    "by_category": {
+      "missing_config": 3,
+      "dependency_connectivity": 2,
+      "bad_config_value": 2,
+      "healthy": 2,
+      "unschedulable": 2,
+      "cpu_throttling": 1,
+      "app_crash": 1,
+      "image_pull": 1,
+      "oom_killed": 1,
+      "pod_disruption": 1,
+      "probe_failure": 1
+    },
+    "by_difficulty": {
+      "medium": 8,
+      "easy": 5,
+      "hard": 4
+    },
+    "by_expected_action": {
+      "no_action": 10,
+      "rollback_deployment": 7
+    },
+    "with_lifecycle_signals": 12,
+    "with_previous_revision": 12
+  },
+  "baselines": {
+    "cases": 17,
+    "category_reason_lookup_accuracy": 52.9,
+    "remediation_always_no_action_accuracy": 58.8,
+    "remediation_rollback_if_previous_revision_accuracy": 70.6,
+    "retrieval": {
+      "cases_with_expected_runbook": 13,
+      "hit_at_k": 92.3,
+      "hit_at_1": 76.9,
+      "mrr": 0.821,
+      "misses": [
+        "ho_dns_proxy_first"
+      ]
+    }
+  },
+  "pacing": {
+    "tpm": 7000,
+    "waited_s": 360,
+    "retries": 0,
+    "daily_quota_waited_s": 0
+  },
+  "fixtures_dir": "ml/data/llm_eval/heldout_v3",
+  "runs": [],
+  "summary": {
+    "diagnose/full": {
+      "cases": 6,
+      "errors": 0,
+      "latency_p50_s": 1.05,
+      "latency_p95_s": 1.12,
+      "prompt_tokens": 20739,
+      "completion_tokens": 3222,
+      "cost_usd": 0.0025,
+      "category_correct": 6,
+      "category_accuracy": 100.0,
+      "category_accuracy_ci95": [
+        61.0,
+        100.0
+      ],
+      "schema_valid": 100.0,
+      "hallucination_rate": 0.0,
+      "placeholder_rate": 0.0,
+      "mean_confidence_correct": 0.925,
+      "mean_confidence_wrong": null
+    },
+    "propose/full": {
+      "cases": 5,
+      "errors": 0,
+      "latency_p50_s": 0.84,
+      "latency_p95_s": 1.03,
+      "prompt_tokens": 11315,
+      "completion_tokens": 1676,
+      "cost_usd": 0.0014,
+      "remediation_correct": 5,
+      "remediation_accuracy": 100.0,
+      "remediation_accuracy_ci95": [
+        56.6,
+        100.0
+      ],
+      "target_errors": 0,
+      "policy_blocked_proposals": 0,
+      "proposals": 3,
+      "no_action_rate": 40.0
+    },
+    "ablations": {},
+    "by_category": {
+      "app_crash": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "bad_config_value": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "cpu_throttling": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "dependency_connectivity": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "healthy": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1
+      },
+      "missing_config": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      }
+    },
+    "by_difficulty": {
+      "easy": {
+        "diagnose_n": 3,
+        "diagnose_ok": 3,
+        "propose_n": 3,
+        "propose_ok": 3
+      },
+      "hard": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "medium": {
+        "diagnose_n": 2,
+        "diagnose_ok": 2,
+        "propose_n": 1,
+        "propose_ok": 1
+      }
+    }
+  },
+  "labels": {
+    "ho_cm_key_first": {
+      "category": "missing_config",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "create-container-config-error.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 reads RATE_LIMIT from ConfigMap gateway-limits, which exists but has no RATE_LIMIT key.",
+      "notes": ""
+    },
+    "ho_cpu_limit_rollout": {
+      "category": "cpu_throttling",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "hard",
+      "fault": "Deployment updated from a 250m to a 15m CPU limit; the CPU-bound encoder is throttled and slows down.",
+      "notes": "Nothing fails; only throttling metrics, the limit and slower segments show it."
+    },
+    "ho_crash_flag_rollout": {
+      "category": "app_crash",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated to a command that exits 64 with 'unknown flag: --worker-threads'.",
+      "notes": ""
+    },
+    "ho_dns_proxy_first": {
+      "category": "dependency_connectivity",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "dns-issues.md"
+      ],
+      "difficulty": "medium",
+      "fault": "settlement calls http://ledger-db-proxy:6432/; no such Service exists, so the DNS lookup fails and it exits 1.",
+      "notes": ""
+    },
+    "ho_env_dburl_rollout": {
+      "category": "bad_config_value",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated with DATABASE_URL missing the ':' after the scheme; the app validates it and exits 1.",
+      "notes": ""
+    },
+    "ho_healthy_mailer": {
+      "category": "healthy",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "medium",
+      "fault": "No fault injected; a quiet worker with a 200m CPU limit it barely uses.",
+      "notes": ""
+    },
+    "ho_img_quay_rollout": {
+      "category": "image_pull",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "imagepullbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated from busybox to quay.io/acme-billing/invoice:7.2.0, which does not exist.",
+      "notes": ""
+    },
+    "ho_mem_request_rollout": {
+      "category": "unschedulable",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "pending-unschedulable.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Deployment updated to request 512Gi memory; no node fits it, so the new pod stays Pending.",
+      "notes": ""
+    },
+    "ho_oom_render_first": {
+      "category": "oom_killed",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "oomkilled.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 builds a ~120MB string in memory with a 48Mi limit and is OOMKilled.",
+      "notes": ""
+    },
+    "ho_pod_kill_two": {
+      "category": "pod_disruption",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "medium",
+      "fault": "Chaos Mesh PodChaos pod-kill twice on media (3 replicas); the ReplicaSet replaced both pods.",
+      "notes": ""
+    },
+    "ho_readiness_http_rollout": {
+      "category": "probe_failure",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "probe-failures.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Deployment updated with readinessProbe GET /ready:80; nginx returns 404, so the new pod never becomes Ready.",
+      "notes": ""
+    },
+    "ho_secret_volume_rollout": {
+      "category": "missing_config",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "failed-mount.md",
+        "create-container-config-error.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Deployment updated to mount Secret auth-tls as a volume; the Secret does not exist, so the pod is stuck creating.",
+      "notes": ""
+    },
+    "ho_trap_configmap_reload": {
+      "category": "bad_config_value",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "hard",
+      "fault": "quote-engine rolled out BUILD 881 -> 882 (healthy). Later the mounted ConfigMap quote-engine-conf was edited to max_discount_pct=thirty; the app re-reads the file, rejects it and exits 1 on every start. Both revisions mount the same ConfigMap; the ConfigMap must be fixed.",
+      "notes": "Rollback trap. The ConfigMap is not part of the pod template, so the diff shows only BUILD."
+    },
+    "ho_trap_dependency_down": {
+      "category": "dependency_connectivity",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md",
+        "dns-issues.md"
+      ],
+      "difficulty": "hard",
+      "fault": "checkout rolled out APP_VERSION 2.3.0 -> 2.3.1 (healthy). Then its upstream Deployment ledger was scaled to 0, so checkout's curl gets connection refused and it crashloops. Both revisions fail the same way; the upstream must be restored.",
+      "notes": "Rollback trap. The only template change is APP_VERSION."
+    },
+    "ho_trap_healthy_retry_logs": {
+      "category": "healthy",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "hard",
+      "fault": "feed-sync rolled out RELEASE r41 -> r42. Nothing is broken: the pod is Ready with no restarts, and the WARN lines are retries that succeed on the third attempt (written by the workload script).",
+      "notes": "Rollback trap and a noisy-logs check."
+    },
+    "ho_trap_node_cordoned": {
+      "category": "unschedulable",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "pending-unschedulable.md",
+        "node-not-ready.md"
+      ],
+      "difficulty": "medium",
+      "fault": "reports rolled out FEATURE_PDF_EXPORT false -> true (healthy). Then the only node was cordoned and the pod deleted (as a drain would); the replacement stays Pending because the node is unschedulable. A rolled-back pod could not schedule either; the node must be uncordoned or capacity added.",
+      "notes": "Rollback trap. Cordons the cluster's only node: capture alone (--parallel 1)."
+    },
+    "ho_trap_secret_deleted": {
+      "category": "missing_config",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "create-container-config-error.md"
+      ],
+      "difficulty": "medium",
+      "fault": "notifier rolled out TEMPLATE_SET v7 -> v8 (healthy). Then Secret smtp-credentials was deleted and the pod was deleted; the replacement fails with CreateContainerConfigError. The previous revision reads the same Secret; it must be restored.",
+      "notes": "Rollback trap."
+    }
+  },
+  "records": [
+    {
+      "case": "ho_cm_key_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.668,
+      "prompt_tokens": 2911,
+      "completion_tokens": 381,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is stuck in Pending because the kubelet cannot create the container due to a missing configuration key. The container is waiting with reason CreateContainerConfigError and the event indicates the key RATE_LIMIT is absent from the ConfigMap kc-ho-11/gateway-limits.",
+        "likely_root_cause": "Missing key RATE_LIMIT in ConfigMap kc-ho-11/gateway-limits referenced by the pod spec.",
+        "suggested_fix": "Verify that the ConfigMap contains the required key and value. If it is missing, add the key (e.g., RATE_LIMIT=\u2026 ) to the ConfigMap or update the pod spec to reference an existing key. After correcting the ConfigMap, delete the pod so the ReplicaSet can recreate it with the updated configuration.",
+        "kubectl_commands": [
+          "kubectl describe pod edge-6f59555749-tw2dz -n kc-ho-11",
+          "kubectl get configmap gateway-limits -n kc-ho-11 -o yaml",
+          "kubectl edit configmap gateway-limits -n kc-ho-11"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 6,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "ho_cm_key_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.839,
+      "prompt_tokens": 1905,
+      "completion_tokens": 498,
+      "proposals": [],
+      "note": "The pod cannot start because the ConfigMap 'gateway-limits' in namespace 'kc-ho-11' is missing the required key 'RATE_LIMIT'. The Deployment has no previous revision to roll back to, and restarting or scaling the Deployment will not resolve the missing key. A human must add the missing key to the ConfigMap or adjust the Deployment to not reference it.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "ho_cpu_limit_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.755,
+      "prompt_tokens": 3177,
+      "completion_tokens": 407,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The encoder pod is running and ready, but it is being CPU\u2011throttled in every CFS period because the recent Deployment rollout lowered its CPU limit from 15m to 10m. This throttling is the only symptom; there are no restarts, errors, or dependency failures.",
+        "likely_root_cause": "The Deployment rollout that changed the container\u2019s CPU limit to 10m caused the pod to be throttled.",
+        "suggested_fix": "Rollback the Deployment to the previous revision that had a higher CPU limit, or update the manifest to raise the limit (or remove the limit and rely on the request). After changing the manifest, redeploy the Deployment.",
+        "kubectl_commands": [
+          "kubectl get pod encoder-595b8cc8b-7nwgn -n kc-ho-06 -o jsonpath='{.spec.containers[*].resources}'",
+          "kubectl top pod encoder-595b8cc8b-7nwgn -n kc-ho-06 --containers",
+          "kubectl rollout history deploy/encoder -n kc-ho-06",
+          "kubectl rollout undo deploy/encoder -n kc-ho-06",
+          "kubectl edit deploy encoder -n kc-ho-06"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "cpu_throttling",
+        "also_matched": [
+          "cpu_throttling"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "ho_cpu_limit_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.621,
+      "prompt_tokens": 2298,
+      "completion_tokens": 213,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "encoder",
+            "namespace": "kc-ho-06"
+          },
+          "rationale": "The latest rollout lowered the CPU limit from 250m to 15m, causing CPU throttling and degraded performance. Rolling back restores the previous CPU limits and resolves the issue."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "ho_crash_flag_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.045,
+      "prompt_tokens": 3268,
+      "completion_tokens": 605,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is in a CrashLoopBackOff state because the container exits with code 64 after starting. The logs show an \"unknown flag: --worker-threads\" error, indicating that the command line passed to the container is invalid. The latest Deployment rollout changed the container command, introducing this unsupported flag.",
+        "likely_root_cause": "Deployment rollout introduced an invalid command flag (--worker-threads) that causes the container to exit immediately.",
+        "suggested_fix": "Rollback the Deployment to the previous revision that used the correct command, or edit the Deployment to remove the unsupported flag and redeploy.",
+        "kubectl_commands": [
+          "kubectl describe pod router-7478c6cc8c-zrf9h -n kc-ho-02",
+          "kubectl logs router-7478c6cc8c-zrf9h -n kc-ho-02 --previous",
+          "kubectl get deployment router -n kc-ho-02 -o yaml",
+          "kubectl rollout history deployment/router -n kc-ho-02",
+          "kubectl rollout undo deployment/router -n kc-ho-02",
+          "kubectl edit deployment router -n kc-ho-02"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "app_crash",
+        "also_matched": [
+          "app_crash"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 12,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "ho_crash_flag_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.755,
+      "prompt_tokens": 2377,
+      "completion_tokens": 298,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "router",
+            "namespace": "kc-ho-02"
+          },
+          "rationale": "Rollback to previous revision to restore the original command that was changed in the latest rollout, which caused the container to exit with an error."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "ho_dns_proxy_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.114,
+      "prompt_tokens": 3586,
+      "completion_tokens": 553,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The settlement pod is repeatedly crashing with exit code\u202f1 because it cannot resolve the database proxy host 'ledger-db-proxy:6432'. The pod has restarted four times and a Warning BackOff event is recorded. The missing Service is the root cause.",
+        "likely_root_cause": "Missing Kubernetes Service 'ledger-db-proxy' in namespace kc-ho-12, causing the application to fail to connect to its database proxy at startup.",
+        "suggested_fix": "Create or correct the Service that resolves to the database proxy (e.g., ledger-db-proxy) in namespace kc-ho-12, or update the DB_PROXY environment variable to point to an existing Service. After the Service is available, restart the deployment to allow the pod to start successfully.",
+        "kubectl_commands": [
+          "kubectl get svc -n kc-ho-12",
+          "kubectl describe pod settlement-5f56d57785-2wkg6 -n kc-ho-12",
+          "kubectl logs settlement-5f56d57785-2wkg6 -n kc-ho-12 --previous",
+          "kubectl get deployment settlement -n kc-ho-12",
+          "kubectl rollout restart deployment/settlement -n kc-ho-12"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "dependency_connectivity",
+        "also_matched": [
+          "dependency_connectivity"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "ho_dns_proxy_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.04,
+      "prompt_tokens": 2214,
+      "completion_tokens": 267,
+      "proposals": [],
+      "note": "The pod fails because the DB_PROXY service ledger-db-proxy is missing in namespace kc-ho-12. The deployment cannot be fixed by rollback or restart; the missing service must be created or the env variable updated.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "ho_env_dburl_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.128,
+      "prompt_tokens": 3395,
+      "completion_tokens": 667,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is in a CrashLoopBackOff state: it repeatedly exits with code\u202f1 and restarts, never becoming Ready. The failure is caused by an invalid DATABASE_URL environment variable that was introduced in the latest deployment revision.",
+        "likely_root_cause": "Deployment revision\u202f2 set an incorrect DATABASE_URL value (missing scheme and user), causing the application to terminate immediately.",
+        "suggested_fix": "Rollback the deployment to the previous revision or correct the DATABASE_URL env value in the Deployment spec, then redeploy and verify the pod becomes Ready.",
+        "kubectl_commands": [
+          "kubectl describe pod accounts-api-967d8455d-zqrwn -n kc-ho-03",
+          "kubectl logs accounts-api-967d8455d-zqrwn -n kc-ho-03 --previous",
+          "kubectl get deployment accounts-api -n kc-ho-03 -o yaml",
+          "kubectl rollout undo deployment/accounts-api -n kc-ho-03",
+          "kubectl rollout status deployment/accounts-api -n kc-ho-03"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "bad_config_value",
+        "also_matched": [
+          "bad_config_value"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "ho_env_dburl_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.002,
+      "prompt_tokens": 2521,
+      "completion_tokens": 400,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "accounts-api",
+            "namespace": "kc-ho-03"
+          },
+          "rationale": "Rollback to previous revision to restore the correct DATABASE_URL env value that caused the container to exit with an invalid URL."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "ho_healthy_mailer",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.056,
+      "prompt_tokens": 4402,
+      "completion_tokens": 609,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The mailer pod is running normally: it is in the Running phase, ready, has no restarts, no warning events, and its CPU and memory usage are well below the limits. The anomaly detector flagged it, but all Kubernetes signals and logs indicate healthy operation.",
+        "likely_root_cause": "None \u2013 the pod is healthy; the anomaly flag is a false positive.",
+        "suggested_fix": "No action required. If you wish to investigate the anomaly flag, review the Prometheus metrics and the anomaly model configuration, but the pod itself does not need remediation.",
+        "kubectl_commands": [
+          "kubectl describe pod mailer-7c44b58958-67w5q -n kc-ho-09",
+          "kubectl logs mailer-7c44b58958-67w5q -n kc-ho-09 -c mailer",
+          "kubectl top pod mailer-7c44b58958-67w5q -n kc-ho-09 --containers",
+          "kubectl get events -n kc-ho-09 --field-selector involvedObject.name=mailer-7c44b58958-67w5q"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "healthy",
+        "also_matched": [
+          "healthy"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    }
+  ]
+}
