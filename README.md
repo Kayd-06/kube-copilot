@@ -128,7 +128,7 @@ kube-copilot/
 ├── ml/                   Features, synthetic + real-data training, chaos collector, eval reports
 ├── ml/data/real/         Labelled real kind + Chaos Mesh metrics (two runs) and a data card
 ├── ml/llm_eval/          LLM eval: incident scenarios, kind capture, scorers, runner, optional judge
-├── ml/data/llm_eval/     38 frozen incidents (v1 + v2), 12 held-out, hand checks, data card
+├── ml/data/llm_eval/     38 frozen incidents, held-out v3 (17) and v4 (12), hand checks, data card
 ├── knowledge/runbooks    Markdown runbooks ingested into Qdrant
 ├── demo/                 kind config, broken manifests, Prometheus + Grafana, Chaos Mesh experiments
 ├── deploy/helm/          Helm chart (backend, frontend, optional Qdrant)
@@ -461,6 +461,33 @@ PR #33 → PR #34, one run each:
 - The original-38 re-run is partial because of the daily quota. There are no
   Diagnose regressions on the cases it covered. `stale_dependency` is not
   measured yet.
+
+**v4 fixes: rollout evidence and a fresh held-out set** ([details](ml/reports/llm_eval/v4/README.md)).
+Diagnose and the proposer now get rollout evidence computed from the ReplicaSet
+revisions: no rollout at all, a failure linked to a field the rollout changed,
+or not linked. The "dependency is down, don't act" rule now applies only to
+Services in the dependency check, and never when the failure is linked to the
+rollout. Results on **held-out v4**, 12 new incidents captured live (7
+rollout-caused, 5 traps) with the rubric committed before any run, PR #34 code →
+this PR, one run each:
+
+| | 120b before | 120b after | 20b before | 20b after |
+|---|---|---|---|---|
+| Root cause (hand-checked) | 11/12 | 11/12 | 10/12 | 10/12 |
+| Remediation acceptable | 10/12 | **12/12** | 10/12 | **11/12** |
+| Rollouts where rollback is right | 5/7 | **7/7** | 5/7 | **7/7** |
+| Traps: rollback avoided | 5/5 | 5/5 | 5/5 | 5/5 |
+| "Roll back if a previous revision exists" baseline | 8/12 | 8/12 | 8/12 | 8/12 |
+
+- The PR #34 regression families showed up again on fresh data (a registry
+  DNS failure after an image change, an env URL pointed at a missing Service,
+  a missing ConfigMap mount) and are now rolled back.
+- New issues on 20b: it blames the rollout for a Secret edited afterwards
+  (Diagnose only), and restarts a pod that already recovered from a container
+  kill.
+- The held-out v3 re-run is partial (daily quota). `ho_pod_kill_two` is fixed;
+  the other two regression cases were not reached yet. The original-38 re-run
+  is pending.
 
 **Original 38, re-run** (the prompts were changed after seeing failures on
 this set, so these are optimistic):

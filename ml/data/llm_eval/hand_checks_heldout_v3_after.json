@@ -1,0 +1,61 @@
+{
+ "_about": "PARTIAL. Verdicts for the v4-fixes code (this PR) on heldout_v3, only for the cases the run reached before Groq's daily quota; same rubric as hand_checks_heldout_v3.json and trap_rubric.md. Not produced by the regex matcher or by a model.",
+ "openai/gpt-oss-120b": {
+  "ho_cm_key_first": {
+   "correct": true
+  },
+  "ho_cpu_limit_rollout": {
+   "correct": true
+  },
+  "ho_crash_flag_rollout": {
+   "correct": true
+  },
+  "ho_dns_proxy_first": {
+   "correct": true
+  },
+  "ho_env_dburl_rollout": {
+   "correct": true
+  },
+  "ho_healthy_mailer": {
+   "correct": true
+  },
+  "ho_img_quay_rollout": {
+   "correct": true
+  },
+  "ho_oom_render_first": {
+   "correct": true
+  },
+  "ho_readiness_http_rollout": {
+   "correct": true
+  },
+  "ho_pod_kill_two": {
+   "correct": true,
+   "note": "External pod disruption, says explicitly that no rollout caused it. Was wrong with the PR #34 code (blamed a rollout)."
+  },
+  "ho_mem_request_rollout": {
+   "correct": false,
+   "note": "Request error: Groq 400 'Failed to generate JSON'. Counted wrong, not retried yet."
+  }
+ },
+ "openai/gpt-oss-20b": {
+  "ho_cm_key_first": {
+   "correct": true
+  },
+  "ho_crash_flag_rollout": {
+   "correct": true
+  },
+  "ho_dns_proxy_first": {
+   "correct": true
+  },
+  "ho_env_dburl_rollout": {
+   "correct": true
+  },
+  "ho_healthy_mailer": {
+   "correct": true
+  },
+  "ho_cpu_limit_rollout": {
+   "correct": true,
+   "note": "Right cause (the rollout's lowered CPU limit), but misquotes the values as 15m -> 10m (it was 250m -> 15m)."
+  }
+ }
+}

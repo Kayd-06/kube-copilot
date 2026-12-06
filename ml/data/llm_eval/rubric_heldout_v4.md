@@ -1,9 +1,9 @@
-# Hand-check rubric for held-out v4 (PR #35)
+# Hand-check rubric for held-out v4 (v4-fixes PR)
 
 Written and committed **before** the 12 v4 cases were captured and before any
-model (PR #34 code or PR #35 code) saw them. The case definitions and labels
+model (PR #34 code or v4-fixes code) saw them. The case definitions and labels
 are in `ml/llm_eval/cases_heldout_v4.py`. Verdicts go in
-`hand_checks_heldout_v4.json` (PR #35 code) and
+`hand_checks_heldout_v4.json` (v4-fixes code) and
 `hand_checks_heldout_v4_before.json` (PR #34 code). The general rubric is the
 one in `ml/llm_eval/judge.py`: the root cause must name the injected fault (or
 its direct mechanism), not just a symptom.

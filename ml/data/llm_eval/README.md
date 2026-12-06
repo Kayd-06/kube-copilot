@@ -53,6 +53,18 @@ All 5 expect `no_action`. Their labels and the hand-check rubric
 trap was considered and left out: a quota rejects pods at admission, so
 there is no incident pod for Diagnose to look at.
 
+### v4 (v4-fixes PR): fresh held-out set
+
+| Directory | What it is | Used for |
+|---|---|---|
+| `heldout_v4/` (schema 3) | 12 new incidents (`cases_heldout_v4.py`): 7 failures a rollout caused, 5 rollback traps. Captured live on kind with Chaos Mesh in one pass | `ml/reports/llm_eval/v4/heldout_v4/` and `heldout_v4_before/` |
+
+Labels and the rubric (`rubric_heldout_v4.md`) were committed before the
+capture and before any model run. The cluster for this capture was
+Kubernetes v1.31.0 (kind), kube-proxy in nftables mode, CoreDNS at 2 replicas.
+No new schema fields: the rollout evidence is computed from the existing
+`propose_input.deployment` (revisions and template diff).
+
 ### What changed in v2
 
 Schema 2 adds three things the fixes need:

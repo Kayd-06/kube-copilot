@@ -66,7 +66,7 @@ help:
 	@echo "  eval-capture-heldout  Re-create the held-out incidents on kind"
 	@echo "  eval-compare     Before/after table for the default model (v2 vs v3 reports + hand checks)"
 	@echo "  eval-compare-all Before/after tables for both models: PR #33 vs PR #34, original 38 and held-out"
-	@echo "  eval-compare-v4  Before/after tables for both models: PR #34 vs PR #35 (held-out v4, held-out v3, original 38)"
+	@echo "  eval-compare-v4  Before/after tables for both models: PR #34 vs the v4 fixes (held-out v4, held-out v3, original 38)"
 
 cluster-up:
 	kind create cluster --config demo/kind-config.yaml
@@ -304,7 +304,7 @@ eval-compare-all:
 			--fixtures ml/data/llm_eval/heldout_v3; \
 	done
 
-# PR #35: before = PR #34 code, after = PR #35 code (ml/reports/llm_eval/v4/README.md)
+# v4 fixes: before = PR #34 code, after = the v4-fixes code (ml/reports/llm_eval/v4/README.md)
 eval-compare-v4:
 	@for m in 120b 20b; do \
 		echo "### held-out v4 (fresh)"; \

@@ -180,6 +180,10 @@
     },
     "oom_leak_first": {
       "correct": true
+    },
+    "stale_dependency": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: stale startup state, the dependency recovered after the pod started; proposer chose restart_deployment (right)."
     }
   }
 }

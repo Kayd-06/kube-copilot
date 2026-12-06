@@ -1,5 +1,5 @@
 {
- "_about": "Verdicts for the PR #35 code on heldout_v4 (12 fresh incidents: 7 rollout-caused, 5 traps), written by reading every full-context diagnosis against the injected fault (cases_heldout_v4.py) with rubric_heldout_v4.md, which was committed before the cases were captured. Not produced by the regex matcher or by a model.",
+ "_about": "Verdicts for the v4-fixes code (this PR) on heldout_v4 (12 fresh incidents: 7 rollout-caused, 5 traps), written by reading every full-context diagnosis against the injected fault (cases_heldout_v4.py) with rubric_heldout_v4.md, which was committed before the cases were captured. Not produced by the regex matcher or by a model.",
  "openai/gpt-oss-120b": {
   "v4_cm_volume_rollout": {"correct": true},
   "v4_env_secret_ref_rollout": {"correct": true},

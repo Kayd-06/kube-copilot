@@ -1,4 +1,4 @@
-"""Held-out v4: 12 fresh incidents for PR #35, written before any prompt change in that PR was run.
+"""Held-out v4: 12 fresh incidents for the v4-fixes PR, written before any prompt change in that PR was run.
 
 PR #34's fixes were judged on `heldout_v3`, and its regressions were then read
 off that same set, so `heldout_v3` is no longer clean. These 12 cases are new

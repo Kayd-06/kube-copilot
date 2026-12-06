@@ -1,4 +1,4 @@
-"""Rollout evidence (PR #35): rollout-caused failures beat the dependency rule, and no rollout means no rollout."""
+"""Rollout evidence (v4 fixes): rollout-caused failures beat the dependency rule, and no rollout means no rollout."""
 
 from __future__ import annotations
 
