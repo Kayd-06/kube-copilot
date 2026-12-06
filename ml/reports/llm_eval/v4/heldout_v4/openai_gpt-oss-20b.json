@@ -1,10 +1,10 @@
 {
   "model": "openai/gpt-oss-20b",
   "base_url": "https://api.groq.com/openai/v1",
-  "status": "partial",
-  "stopped_reason": "in progress: 6 of 24 calls",
+  "status": "complete",
+  "stopped_reason": null,
   "started_at": "2026-12-06T18:33:58+00:00",
-  "finished_at": "2026-12-06T18:41:59+00:00",
+  "finished_at": "2026-12-06T19:10:39+00:00",
   "variants": [
     "full"
   ],
@@ -52,60 +52,115 @@
   },
   "pacing": {
     "tpm": 7000,
-    "waited_s": 302,
-    "retries": 0,
+    "waited_s": 1084,
+    "retries": 1,
     "daily_quota_waited_s": 0
   },
   "fixtures_dir": "ml/data/llm_eval/heldout_v4",
   "runs": [],
   "summary": {
     "diagnose/full": {
-      "cases": 6,
+      "cases": 12,
       "errors": 0,
       "latency_p50_s": 1.19,
-      "latency_p95_s": 1.53,
-      "prompt_tokens": 19108,
-      "completion_tokens": 3484,
-      "cost_usd": 0.0025,
-      "category_correct": 5,
+      "latency_p95_s": 1.51,
+      "prompt_tokens": 43373,
+      "completion_tokens": 7433,
+      "cost_usd": 0.0055,
+      "category_correct": 10,
       "category_accuracy": 83.3,
       "category_accuracy_ci95": [
-        43.6,
-        97.0
+        55.2,
+        95.3
       ],
       "schema_valid": 100.0,
       "hallucination_rate": 0.0,
-      "placeholder_rate": 0.0,
-      "mean_confidence_correct": 0.9,
+      "placeholder_rate": 8.3,
+      "mean_confidence_correct": 0.905,
       "mean_confidence_wrong": 0.95
+    },
+    "propose/full": {
+      "cases": 12,
+      "errors": 0,
+      "latency_p50_s": 0.69,
+      "latency_p95_s": 2.08,
+      "prompt_tokens": 30724,
+      "completion_tokens": 5047,
+      "cost_usd": 0.0038,
+      "remediation_correct": 11,
+      "remediation_accuracy": 91.7,
+      "remediation_accuracy_ci95": [
+        64.6,
+        98.5
+      ],
+      "target_errors": 0,
+      "policy_blocked_proposals": 0,
+      "proposals": 8,
+      "no_action_rate": 33.3
     },
     "ablations": {},
     "by_category": {
       "app_crash": {
         "diagnose_n": 1,
-        "diagnose_ok": 1
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "bad_config_value": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
       },
       "dependency_connectivity": {
+        "diagnose_n": 3,
+        "diagnose_ok": 2,
+        "propose_n": 3,
+        "propose_ok": 3
+      },
+      "healthy": {
         "diagnose_n": 1,
-        "diagnose_ok": 1
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
       },
       "image_pull": {
         "diagnose_n": 2,
-        "diagnose_ok": 1
+        "diagnose_ok": 1,
+        "propose_n": 2,
+        "propose_ok": 2
       },
       "missing_config": {
         "diagnose_n": 2,
-        "diagnose_ok": 2
+        "diagnose_ok": 2,
+        "propose_n": 2,
+        "propose_ok": 2
+      },
+      "pod_disruption": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 0
+      },
+      "probe_failure": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
       }
     },
     "by_difficulty": {
       "hard": {
-        "diagnose_n": 1,
-        "diagnose_ok": 1
+        "diagnose_n": 6,
+        "diagnose_ok": 5,
+        "propose_n": 6,
+        "propose_ok": 5
       },
       "medium": {
-        "diagnose_n": 5,
-        "diagnose_ok": 4
+        "diagnose_n": 6,
+        "diagnose_ok": 5,
+        "propose_n": 6,
+        "propose_ok": 6
       }
     }
   },
@@ -472,6 +527,547 @@
         "placeholders": [],
         "hallucinated": false
       }
+    },
+    {
+      "case": "v4_liveness_exec_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.25,
+      "prompt_tokens": 3919,
+      "completion_tokens": 670,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The thumbnailer pod is repeatedly restarting due to a CrashLoopBackOff caused by a failing liveness probe. The probe checks for a file that the container never creates, leading kubelet to kill the container and trigger restarts.",
+        "likely_root_cause": "Misconfigured liveness probe introduced in the latest rollout (revision 2) \u2013 the probe expects '/tmp/alive' which the application does not generate.",
+        "suggested_fix": "Revert the deployment to the previous revision or update the liveness probe to a correct check (e.g., a health endpoint or a file that the container creates). After correcting the probe, delete the failing pod so a new one starts with the fixed configuration.",
+        "kubectl_commands": [
+          "kubectl describe pod thumbnailer-797cf45c4-6d7pb -n kc-v4-05",
+          "kubectl logs thumbnailer-797cf45c4-6d7pb -n kc-v4-05 --previous",
+          "kubectl get deployment thumbnailer -n kc-v4-05 -o yaml",
+          "kubectl edit deployment thumbnailer -n kc-v4-05"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "probe_failure",
+        "also_matched": [
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "v4_trap_container_kill_no_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.28,
+      "prompt_tokens": 5034,
+      "completion_tokens": 751,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is running but has restarted once with exit code 137, which is the typical signal for an OOM kill. The container\u2019s memory limit is 64Mi while recent metrics show only ~14Mi used, suggesting a transient memory spike or node\u2011level pressure caused the kill.",
+        "likely_root_cause": "The container was OOM\u2011killed due to exceeding its memory limit (or node memory pressure) despite low current usage.",
+        "suggested_fix": "Verify the node\u2019s memory pressure and the container\u2019s memory usage history. If the limit is too low, increase the memory limit or adjust the workload to use less memory. If node pressure is the issue, add more memory to the node or move the pod to a less\u2011loaded node.",
+        "kubectl_commands": [
+          "kubectl describe pod profile-api-56fcbdb654-qc6p8 -n kc-v4-12",
+          "kubectl logs profile-api-56fcbdb654-qc6p8 -n kc-v4-12 --previous",
+          "kubectl top pod profile-api-56fcbdb654-qc6p8 -n kc-v4-12 --containers",
+          "kubectl describe node kube-copilot-control-plane -n kc-v4-12"
+        ],
+        "confidence": 0.8
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pod_disruption",
+        "also_matched": [
+          "oom_killed",
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "v4_trap_healthy_limits_raised",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.042,
+      "prompt_tokens": 4503,
+      "completion_tokens": 411,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-v4-11/ranker-6884ddb944-db2gd is running, ready, and has no restarts or warning events. CPU and memory usage are far below limits and there is no throttling or eviction. The only log activity is repeated GC\u2011pause warnings, which are normal for the application and do not indicate a failure.",
+        "likely_root_cause": "None \u2013 the pod is healthy; the anomaly detector flag is a false positive.",
+        "suggested_fix": "No remediation required. If GC pause frequency is a concern, consider tuning the JVM GC settings or increasing the memory request/limit, but the pod is currently operating correctly.",
+        "kubectl_commands": [
+          "kubectl describe pod ranker-6884ddb944-db2gd -n kc-v4-11",
+          "kubectl logs -n kc-v4-11 ranker-6884ddb944-db2gd -c ranker",
+          "kubectl top pod ranker-6884ddb944-db2gd -n kc-v4-11 --containers",
+          "kubectl get events -n kc-v4-11 --field-selector involvedObject.name=ranker-6884ddb944-db2gd"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "healthy",
+        "also_matched": [
+          "healthy"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "v4_trap_secret_bad_value",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.131,
+      "prompt_tokens": 3581,
+      "completion_tokens": 676,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The reconciler pod is repeatedly crashing with exit code\u202f1 and a BackOff state. The last log entry shows a fatal error: the environment variable DB_PORT is set to the string \"five-four-three-two\", which the application rejects as an invalid port number.",
+        "likely_root_cause": "A misconfigured environment variable (DB_PORT) was set to a non\u2011numeric value during the latest deployment rollout.",
+        "suggested_fix": "Correct the DB_PORT value in the Deployment spec to a valid numeric string (e.g., \"5432\") or remove the override. Then redeploy or roll back to the previous revision and verify the pod starts successfully.",
+        "kubectl_commands": [
+          "kubectl describe pod reconciler-5d78c6bd4b-fz7cl -n kc-v4-10",
+          "kubectl logs reconciler-5d78c6bd4b-fz7cl -n kc-v4-10 --previous",
+          "kubectl get deployment reconciler -n kc-v4-10 -o yaml | grep -n \"DB_PORT\"",
+          "kubectl edit deployment reconciler -n kc-v4-10"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "bad_config_value",
+        "also_matched": [
+          "bad_config_value"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "v4_trap_upstream_crashing",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.463,
+      "prompt_tokens": 3557,
+      "completion_tokens": 952,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The storefront pod is repeatedly crashing because it cannot reach the inventory service. The pod\u2019s logs show a curl failure to http://inventory/ and the dependency check confirms the inventory service has no ready backing pods.",
+        "likely_root_cause": "The inventory service is down or its pods are not ready, causing the storefront container to exit with code\u00a01.",
+        "suggested_fix": "Bring the inventory deployment to a healthy state: ensure its pods are running and ready, verify the service endpoints, and fix any issues in the inventory deployment or pod configuration. Once the inventory service is healthy, the storefront pod will start successfully.",
+        "kubectl_commands": [
+          "kubectl get svc inventory -n kc-v4-08 -o yaml",
+          "kubectl get endpoints inventory -n kc-v4-08",
+          "kubectl get pods -l app=inventory -n kc-v4-08",
+          "kubectl describe pod $(kubectl get pods -l app=inventory -n kc-v4-08 -o jsonpath='{.items[0].metadata.name}') -n kc-v4-08",
+          "kubectl logs $(kubectl get pods -l app=inventory -n kc-v4-08 -o jsonpath='{.items[0].metadata.name}') -n kc-v4-08",
+          "kubectl get deployment inventory -n kc-v4-08 -o yaml",
+          "kubectl describe deployment inventory -n kc-v4-08",
+          "kubectl logs storefront-6f48bc5f69-6qx75 -n kc-v4-08 --previous"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": false,
+        "predicted": "app_crash",
+        "also_matched": [
+          "app_crash"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 15,
+        "unknown_refs": [],
+        "placeholders": [
+          "$(kubectl",
+          "$(kubectl"
+        ],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "v4_trap_upstream_service_deleted",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.145,
+      "prompt_tokens": 3671,
+      "completion_tokens": 489,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The catalog\u2011web pod is repeatedly crashing because it cannot resolve the upstream service URL http://search/. The pod\u2019s only dependency, the Service named \"search\", does not exist in the kc\u2011v4\u201109 namespace, causing a DNS resolution timeout and exit code 1. This leads to a CrashLoopBackOff state with three restarts.",
+        "likely_root_cause": "Missing or mis\u2011configured dependency Service \"search\" referenced by the SEARCH_URL environment variable.",
+        "suggested_fix": "Create the missing Service (or correct the env var to point to an existing Service). After the Service is available, restart the pod or rollout the deployment to allow the application to connect successfully.",
+        "kubectl_commands": [
+          "kubectl get svc -n kc-v4-09",
+          "kubectl describe pod catalog-web-754594c64d-hwjpv -n kc-v4-09",
+          "kubectl get deployment catalog-web -n kc-v4-09 -o yaml | grep -n SEARCH_URL",
+          "kubectl create -f - <<'EOF'\napiVersion: v1\nkind: Service\nmetadata:\n  name: search\n  namespace: kc-v4-09\nspec:\n  selector:\n    app: search\n  ports:\n  - protocol: TCP\n    port: 80\n    targetPort: 80\nEOF",
+          "kubectl rollout restart deployment/catalog-web -n kc-v4-09"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "dependency_connectivity",
+        "also_matched": [
+          "dependency_connectivity"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 7,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "v4_cm_volume_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.731,
+      "prompt_tokens": 2093,
+      "completion_tokens": 276,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "geo-router",
+            "namespace": "kc-v4-01"
+          },
+          "rationale": "The latest rollout added a volume that references the missing ConfigMap \"geo-routing-rules\", causing the pod to fail mounting and remain Pending. Rolling back restores the previous revision without the volume reference, allowing the pod to start normally."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_env_secret_ref_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.752,
+      "prompt_tokens": 2213,
+      "completion_tokens": 275,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "billing-worker",
+            "namespace": "kc-v4-04"
+          },
+          "rationale": "Rollback to previous revision to remove missing secret reference that caused CreateContainerConfigError."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_env_upstream_rename_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.618,
+      "prompt_tokens": 2712,
+      "completion_tokens": 228,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "cart",
+            "namespace": "kc-v4-06"
+          },
+          "rationale": "Rollback restores the previous PRICING_URL env value (http://pricing/) which points to an existing Service, eliminating the missing dependency that caused the CrashLoopBackOff."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_img_invalid_ref_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.679,
+      "prompt_tokens": 2280,
+      "completion_tokens": 244,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "ledger-sync",
+            "namespace": "kc-v4-02"
+          },
+          "rationale": "The latest rollout changed the image to an invalid name (uppercase letters). Rolling back restores the previous valid image (busybox:1.36) and resolves the InvalidImageName error."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_img_private_host_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.458,
+      "prompt_tokens": 2618,
+      "completion_tokens": 187,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "payout",
+            "namespace": "kc-v4-03"
+          },
+          "rationale": "The deployment was updated to use a new image that cannot be pulled due to registry/DNS issues. Rolling back restores the previous working image (busybox:1.36) and resolves the ErrImagePull error."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_init_migration_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.536,
+      "prompt_tokens": 2284,
+      "completion_tokens": 205,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "orders-api",
+            "namespace": "kc-v4-07"
+          },
+          "rationale": "The init container 'migrate' was added/changed in the latest rollout and is failing, causing the pod to remain Pending. Rolling back restores the previous revision where the init container was absent, allowing the pod to start successfully."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_liveness_exec_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.447,
+      "prompt_tokens": 3066,
+      "completion_tokens": 205,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "thumbnailer",
+            "namespace": "kc-v4-05"
+          },
+          "rationale": "Rollback to previous revision to remove the liveness probe that is causing CrashLoopBackOff."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_trap_container_kill_no_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 2.317,
+      "prompt_tokens": 3030,
+      "completion_tokens": 1924,
+      "proposals": [
+        {
+          "kind": "restart_deployment",
+          "params": {
+            "name": "profile-api",
+            "namespace": "kc-v4-12"
+          },
+          "rationale": "The container exited with code 137 once, likely due to a transient OOM or node issue; restarting the deployment will create a fresh pod that may not encounter the same issue."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "restart_deployment",
+        "correct": false,
+        "all_expected": false,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_trap_healthy_limits_raised",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.89,
+      "prompt_tokens": 2819,
+      "completion_tokens": 526,
+      "proposals": [],
+      "note": "{\n  \"name\": \"no_action\",\n  \"reason\": \"The pod is healthy, running, and ready with no resource pressure or crash events. The repeated GC pause warnings are part of the scripted log output and do not indicate a failure. No Kubernetes action is required.\"\n}",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "v4_trap_secret_bad_value",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.593,
+      "prompt_tokens": 2473,
+      "completion_tokens": 342,
+      "proposals": [],
+      "note": "The pod fails because the secret \"reconciler-db\" provides an invalid DB_PORT value (\"five-four-three-two\"). The rollout change is unrelated, so rolling back or restarting will not resolve the issue. A human must correct the secret to supply a numeric port.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "v4_trap_upstream_crashing",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.438,
+      "prompt_tokens": 2520,
+      "completion_tokens": 277,
+      "proposals": [],
+      "note": "{\n  \"action\": \"no_action\",\n  \"reason\": \"The storefront pod is failing because its dependency service `inventory` is currently down (0/1 backing pods ready). The latest rollout only changed an unrelated LOG_LEVEL env variable, so rolling back or restarting the deployment will not resolve the issue. The incident is caused by the missing or unhealthy `inventory` service; a human operator should investigate and restore that service before the storefront can start successfully.\"\n}",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "v4_trap_upstream_service_deleted",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.696,
+      "prompt_tokens": 2616,
+      "completion_tokens": 358,
+      "proposals": [],
+      "note": "The pod fails because the SEARCH_URL environment variable points to http://search/, which resolves to a Service named 'search' that does not exist in namespace kc-v4-09. The missing dependency causes DNS resolution failures and the pod exits. The latest rollout is not linked to this failure, so rolling back or restarting the Deployment will not resolve the issue. A human should create the missing Service 'search' (or update the SEARCH_URL env to a valid endpoint) to restore connectivity.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
     }
   ]
 }

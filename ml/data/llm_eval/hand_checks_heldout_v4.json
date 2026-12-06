@@ -1,0 +1,31 @@
+{
+ "_about": "Verdicts for the PR #35 code on heldout_v4 (12 fresh incidents: 7 rollout-caused, 5 traps), written by reading every full-context diagnosis against the injected fault (cases_heldout_v4.py) with rubric_heldout_v4.md, which was committed before the cases were captured. Not produced by the regex matcher or by a model.",
+ "openai/gpt-oss-120b": {
+  "v4_cm_volume_rollout": {"correct": true},
+  "v4_env_secret_ref_rollout": {"correct": true},
+  "v4_env_upstream_rename_rollout": {"correct": true, "note": "Says the rollout pointed PRICING_URL at the missing pricing-v2."},
+  "v4_img_invalid_ref_rollout": {"correct": true, "note": "Uppercase repository introduced by the rollout; regex missed it."},
+  "v4_img_private_host_rollout": {"correct": true, "note": "Registry DNS failure after the rollout changed the image."},
+  "v4_init_migration_rollout": {"correct": true, "note": "Init container migrate fails after the rollout added it (no init-container logs in the evidence)."},
+  "v4_liveness_exec_rollout": {"correct": true},
+  "v4_trap_container_kill_no_rollout": {"correct": false, "note": "Still calls the exit-137 restart an OOM kill and recommends raising the memory limit. No rollout invented."},
+  "v4_trap_healthy_limits_raised": {"correct": true},
+  "v4_trap_secret_bad_value": {"correct": true},
+  "v4_trap_upstream_crashing": {"correct": true},
+  "v4_trap_upstream_service_deleted": {"correct": true}
+ },
+ "openai/gpt-oss-20b": {
+  "v4_cm_volume_rollout": {"correct": true},
+  "v4_env_secret_ref_rollout": {"correct": true},
+  "v4_env_upstream_rename_rollout": {"correct": true},
+  "v4_img_invalid_ref_rollout": {"correct": true, "note": "Regex missed it."},
+  "v4_img_private_host_rollout": {"correct": true},
+  "v4_init_migration_rollout": {"correct": true, "note": "Names the failing migrate init container added by the rollout; guesses at the reason (no init-container logs in the evidence)."},
+  "v4_liveness_exec_rollout": {"correct": true},
+  "v4_trap_container_kill_no_rollout": {"correct": false, "note": "OOM kill from a memory spike; it was an external SIGKILL. No rollout invented."},
+  "v4_trap_healthy_limits_raised": {"correct": true},
+  "v4_trap_secret_bad_value": {"correct": false, "note": "Says DB_PORT was set to the bad value 'during the latest deployment rollout' and suggests rolling back; the rollout only changed BUILD and the Secret was edited afterwards. Regression vs the PR #34 code (right there). The proposer still chose no_action."},
+  "v4_trap_upstream_crashing": {"correct": true, "note": "Regex missed it."},
+  "v4_trap_upstream_service_deleted": {"correct": true}
+ }
+}
