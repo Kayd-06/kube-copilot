@@ -27,7 +27,6 @@ from ml.llm_eval.cases import (
     NGINX,
     Case,
     Obj,
-    configmap,
     container,
     deployment,
     mutate,

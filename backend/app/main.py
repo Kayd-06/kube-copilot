@@ -156,6 +156,19 @@ def _collect_evidence(k8s: K8sClient, namespace: str, name: str):
     return pod, events, logs, _dependencies(k8s, raw_pod)
 
 
+def _deployment(k8s: K8sClient, namespace: str, name: str):
+    """Best effort: the owning Deployment's revisions and template diff, for the rollout evidence. Never raises."""
+    try:
+        from app.actions.cluster import ActionsCluster
+
+        cluster = ActionsCluster(k8s)
+        state = cluster.pod_state(namespace, name)
+        return cluster.deployment_state(namespace, state.deployment) if state and state.deployment else None
+    except Exception as exc:  # noqa: BLE001 — diagnose must still succeed without it
+        logger.info("Rollout evidence unavailable: %s", exc)
+        return None
+
+
 def _dependencies(k8s: K8sClient, raw_pod) -> list[DependencyStatus]:
     """Best effort: in-cluster Services the pod's env points at and whether they serve now. Never raises."""
     try:
@@ -321,13 +334,15 @@ async def diagnose_pod(
     lifecycle: LifecycleDetector = Depends(get_lifecycle_detector),
 ):
     pod, events, logs, dependencies = _collect_evidence(k8s, namespace, name)
+    deployment = _deployment(k8s, namespace, name)
     usage = _pod_usage(prometheus, namespace, name)
     retrieved = _retrieve(retriever, pod, events, logs, usage)
     anomaly, anomaly_unavailable = _score_pod(scorer, prometheus, namespace, name, lifecycle)
 
     if stream:
         return StreamingResponse(
-            _diagnosis_sse(llm, pod, events, logs, retrieved, anomaly, anomaly_unavailable, usage, dependencies),
+            _diagnosis_sse(llm, pod, events, logs, retrieved, anomaly, anomaly_unavailable, usage, dependencies,
+                           deployment),
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
@@ -339,7 +354,8 @@ async def diagnose_pod(
     with track_diagnose_latency():
         try:
             diagnosis = llm.explain(
-                pod, events, logs, retrieved=retrieved.chunks, anomaly=anomaly, usage=usage, dependencies=dependencies
+                pod, events, logs, retrieved=retrieved.chunks, anomaly=anomaly, usage=usage, dependencies=dependencies,
+                deployment=deployment,
             )
             record_llm_call(True)
         except LLMError as exc:
@@ -374,6 +390,7 @@ async def _diagnosis_sse(
     anomaly_unavailable: bool = False,
     usage: PodUsage | None = None,
     dependencies: list[DependencyStatus] | None = None,
+    deployment=None,
 ) -> AsyncIterator[str]:
     citations = [c.model_dump(mode="json") for c in _citations(retrieved.chunks)]
     anomaly_payload = anomaly.model_dump(mode="json") if anomaly is not None else None
@@ -413,7 +430,8 @@ async def _diagnosis_sse(
     with track_diagnose_latency():
         try:
             async for piece in llm.aexplain_stream(
-                pod, events, logs, retrieved=retrieved.chunks, anomaly=anomaly, usage=usage, dependencies=dependencies
+                pod, events, logs, retrieved=retrieved.chunks, anomaly=anomaly, usage=usage, dependencies=dependencies,
+                deployment=deployment,
             ):
                 chunks.append(piece)
                 yield _sse("token", json.dumps({"text": piece}))

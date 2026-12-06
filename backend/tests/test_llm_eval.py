@@ -168,7 +168,7 @@ def test_remediation_and_retrieval_scoring():
 def test_variants_and_summary_offline():
     fx = FIXTURES[0]
     assert runs_variant(fx, "diagnose", "full")
-    _, _, _, retrieved, _, _, _ = diagnose_inputs(fx, "no_rag")
+    _, _, _, retrieved, _, _, _, _ = diagnose_inputs(fx, "no_rag")
     assert retrieved is None
     records = [{
         "case": fx.id, "task": "diagnose", "variant": "full", "latency_s": 1.0, "prompt_tokens": 10,

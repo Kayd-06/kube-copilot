@@ -123,7 +123,7 @@ def diagnose_inputs(fx: Fixture, variant: str):
     anomaly = fx.anomaly
     if variant == "no_signals" and anomaly is not None:
         anomaly = anomaly.model_copy(update={"lifecycle_signals": []})
-    return fx.pod, fx.events, fx.logs, retrieved, anomaly, fx.usage, fx.dependencies
+    return fx.pod, fx.events, fx.logs, retrieved, anomaly, fx.usage, fx.dependencies, fx.deployment
 
 
 def propose_signals(fx: Fixture, variant: str) -> list[str]:
@@ -144,12 +144,12 @@ def runs_variant(fx: Fixture, task: str, variant: str) -> bool:
 def run_diagnose(fx: Fixture, variant: str, explainer, pacer: Pacer) -> dict[str, Any]:
     from app.llm_explainer import SYSTEM_PROMPT, build_user_prompt
 
-    pod, events, logs, retrieved, anomaly, usage, deps = diagnose_inputs(fx, variant)
-    prompt = build_user_prompt(pod, events, logs, retrieved, anomaly, usage, deps)
+    pod, events, logs, retrieved, anomaly, usage, deps, deployment = diagnose_inputs(fx, variant)
+    prompt = build_user_prompt(pod, events, logs, retrieved, anomaly, usage, deps, deployment)
     estimate = (len(SYSTEM_PROMPT) + len(prompt)) // 4 + 900
     rec: dict[str, Any] = {"case": fx.id, "task": "diagnose", "variant": variant}
     try:
-        run, latency = pacer.call(lambda: explainer.explain_detailed(pod, events, logs, retrieved, anomaly, usage, deps), estimate)
+        run, latency = pacer.call(lambda: explainer.explain_detailed(pod, events, logs, retrieved, anomaly, usage, deps, deployment), estimate)
     except QuotaExhausted:
         raise
     except Exception as exc:  # noqa: BLE001 — record and move on
@@ -523,6 +523,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="No API calls: load fixtures, build prompts, baselines")
     parser.add_argument("--rescore", action="store_true",
                         help="No API calls: re-apply the current matchers to the saved diagnoses in the existing report")
+    parser.add_argument("--by-case", action="store_true",
+                        help="Run diagnose and propose for one case before the next (a partial run then covers "
+                             "whole cases), instead of every diagnose first")
+    parser.add_argument("--first", default="", help="Comma-separated case ids to run before the others")
     parser.add_argument("--resume", action="store_true",
                         help="Keep finished calls from an existing report for this model and only run the rest")
     args = parser.parse_args(argv)
@@ -595,7 +599,40 @@ def main(argv: list[str] | None = None) -> int:
     status, stopped = "complete", None
     plan = [(fx, task, v) for v in variants for task in tasks for fx in fixtures
             if runs_variant(fx, task, v) and (fx.id, task, v) not in done]
+    if args.by_case:
+        order = {f.id: i for i, f in enumerate(fixtures)}
+        plan.sort(key=lambda p: (order[p[0].id], tasks.index(p[1])))
+    first = [s for s in args.first.split(",") if s]
+    if first:
+        plan.sort(key=lambda p: first.index(p[0].id) if p[0].id in first else len(first))
     print(f"{len(plan)} calls planned")
+    def write_report(status: str, stopped: str | None) -> None:
+        """Written after every call too, so an interrupted run keeps what it finished (use --resume)."""
+        fixtures_by_id = {f.id: f for f in fixtures}
+        report = {
+            "model": model,
+            "base_url": settings.llm_base_url,
+            "status": status,
+            "stopped_reason": stopped,
+            "started_at": started.isoformat(timespec="seconds"),
+            "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "variants": sorted({r["variant"] for r in records}) or variants,
+            "tasks": tasks,
+            "dataset": dataset_summary(fixtures),
+            "baselines": base,
+            "pacing": {"tpm": args.tpm, "waited_s": round(pacer.waited_s), "retries": pacer.retries,
+                       "daily_quota_waited_s": round(pacer.daily_waited_s)},
+            "fixtures_dir": str(args.fixtures.resolve().relative_to(Path(__file__).resolve().parents[2]))
+            if args.fixtures.resolve().is_relative_to(Path(__file__).resolve().parents[2]) else str(args.fixtures),
+            "runs": previous_runs,
+            "summary": summarize(records, fixtures_by_id, model),
+            "labels": {f.id: f.labels for f in fixtures},
+            "records": records,
+        }
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        stem.with_suffix(".json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+        stem.with_suffix(".md").write_text(render_markdown(report))
+
     try:
         for i, (fx, task, variant) in enumerate(plan, 1):
             fn = run_diagnose if task == "diagnose" else run_propose
@@ -605,36 +642,14 @@ def main(argv: list[str] | None = None) -> int:
                 ("ok" if rec["category"]["correct"] else "WRONG") if task == "diagnose"
                 else f"{rec['remediation']['primary']} ({'ok' if rec['remediation']['correct'] else 'WRONG'})")
             print(f"[{i}/{len(plan)}] {task}/{variant} {fx.id}: {mark} {rec.get('latency_s', '')}", flush=True)
+            write_report("partial", f"in progress: {i} of {len(plan)} calls")
     except QuotaExhausted as exc:
         status, stopped = "partial", f"daily quota exhausted after {len(records)} of {len(plan)} calls: {exc}"
         print(stopped, file=sys.stderr)
     except KeyboardInterrupt:
         status, stopped = "partial", f"interrupted after {len(records)} of {len(plan)} calls"
 
-    fixtures_by_id = {f.id: f for f in fixtures}
-    report = {
-        "model": model,
-        "base_url": settings.llm_base_url,
-        "status": status,
-        "stopped_reason": stopped,
-        "started_at": started.isoformat(timespec="seconds"),
-        "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "variants": sorted({r["variant"] for r in records}) or variants,
-        "tasks": tasks,
-        "dataset": dataset_summary(fixtures),
-        "baselines": base,
-        "pacing": {"tpm": args.tpm, "waited_s": round(pacer.waited_s), "retries": pacer.retries,
-                   "daily_quota_waited_s": round(pacer.daily_waited_s)},
-        "fixtures_dir": str(args.fixtures.resolve().relative_to(Path(__file__).resolve().parents[2]))
-        if args.fixtures.resolve().is_relative_to(Path(__file__).resolve().parents[2]) else str(args.fixtures),
-        "runs": previous_runs,
-        "summary": summarize(records, fixtures_by_id, model),
-        "labels": {f.id: f.labels for f in fixtures},
-        "records": records,
-    }
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem.with_suffix(".json").write_text(json.dumps(report, indent=2, default=str) + "\n")
-    stem.with_suffix(".md").write_text(render_markdown(report))
+    write_report(status, stopped)
     print(f"wrote {stem}.json and {stem}.md")
     return 0 if status == "complete" else 3
 

@@ -7,6 +7,7 @@ import logging
 import re
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
+from typing import Any
 
 from openai import APIError, OpenAI, OpenAIError
 
@@ -15,6 +16,7 @@ from app.dependencies import dependency_lines
 from app.logcompact import compact_logs
 from app.models import AnomalyScore, DependencyStatus, Diagnosis, PodEvent, PodLogs, PodSummary, PodUsage
 from app.rag.retriever import RetrievedChunk
+from app.rollout import rollout_lines
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +74,17 @@ How to weigh the evidence:
    work that ultimately fails AND some other evidence (status, events, metrics, a
    dependency check) agrees.
 6. Dependencies: when present, the dependency check says whether each in-cluster
-   Service the pod's env points at is serving *now*. Compare it with what the
-   logs say the app saw:
-   - The dependency is down or missing now: that is the root cause (name it);
-     the fix is to restore the dependency, not to change this workload.
+   Service the pod's env points at is serving *now*. "Dependency" means only
+   those Services. A Secret, ConfigMap, volume, image or image registry is not a
+   dependency, and a missing one is not an outside outage. Compare the check with
+   what the logs say the app saw:
+   - The check says DEPENDENCY DOWN NOW or DEPENDENCY MISSING, and the rollout
+     evidence does not link the failure to the latest rollout: the dependency
+     is the root cause (name it); the fix is to restore the dependency, not to
+     change this workload.
+   - The check says MISSING or DOWN, but the rollout evidence says the latest
+     rollout changed the env value that points at it: the rollout is the cause
+     (it pointed the app at the wrong Service); roll back or fix the value.
    - The app logged that the dependency failed at startup, the check says the
      dependency is serving now (in particular, it recovered after this pod
      started) and the pod has been stuck since without restarting: the app is
@@ -89,6 +98,20 @@ How to weigh the evidence:
    ready (logs, dependencies). Only call it a probe misconfiguration when the
    probe itself is wrong (wrong path, port or command) for an app that is
    otherwise working.
+8. Rollout evidence is factual and computed from the Deployment's ReplicaSet
+   revisions, not guessed:
+   - NO ROLLOUT: never say a rollout, a new revision, a deploy or a template
+     change caused, triggered or explains anything. Do not suggest checking for
+     one or rolling back. Pod replacements then come from outside (a kill, a
+     delete, an eviction, a drain) and the ReplicaSet recreating the pod.
+   - ROLLOUT-CAUSED (LINKED lines): the latest rollout is the root cause. Name
+     the change it made (the image, the reference to a Secret/ConfigMap/volume,
+     the probe, the limit, the command, the env value) and say the fix is to
+     roll back, or to correct that change. This beats the explanation "an
+     external dependency/registry/Secret is missing" when the rollout is what
+     introduced the reference.
+   - NOT LINKED: the rollout most likely did not cause this; look elsewhere and
+     do not blame the rollout or recommend rolling back.
 
 Respond with a single JSON object (no markdown fences) with exactly these keys:
 - "summary": two or three sentences describing what is happening to the pod.
@@ -286,6 +309,7 @@ def build_user_prompt(
     anomaly: AnomalyScore | None = None,
     usage: PodUsage | None = None,
     dependencies: list[DependencyStatus] | None = None,
+    deployment: Any = None,
 ) -> str:
     containers = []
     for c in pod.containers:
@@ -329,6 +353,10 @@ def build_user_prompt(
         *health_lines(pod, events, usage, anomaly, dependencies),
         "",
     ]
+    if deployment is not None:
+        rollout_part = rollout_lines(deployment, pod, events, logs, usage, dependencies)
+        if rollout_part:
+            parts += rollout_part + [""]
     deps_part = dependency_lines(dependencies, pod.created_at, pod.restart_count)
     if deps_part:
         parts += deps_part + [""]
@@ -428,8 +456,9 @@ class LLMExplainer:
         anomaly: AnomalyScore | None = None,
         usage: PodUsage | None = None,
         dependencies: list[DependencyStatus] | None = None,
+        deployment: Any = None,
     ) -> Diagnosis:
-        return self.explain_detailed(pod, events, logs, retrieved, anomaly, usage, dependencies).diagnosis
+        return self.explain_detailed(pod, events, logs, retrieved, anomaly, usage, dependencies, deployment).diagnosis
 
     def explain_detailed(
         self,
@@ -440,11 +469,12 @@ class LLMExplainer:
         anomaly: AnomalyScore | None = None,
         usage: PodUsage | None = None,
         dependencies: list[DependencyStatus] | None = None,
+        deployment: Any = None,
     ) -> DiagnosisRun:
         """Like explain(), but also returns the raw text, parse status and token usage (used by evals)."""
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_user_prompt(pod, events, logs, retrieved, anomaly, usage, dependencies)},
+            {"role": "user", "content": build_user_prompt(pod, events, logs, retrieved, anomaly, usage, dependencies, deployment)},
         ]
         client = self._get_client()
         try:
@@ -492,11 +522,12 @@ class LLMExplainer:
         anomaly: AnomalyScore | None = None,
         usage: PodUsage | None = None,
         dependencies: list[DependencyStatus] | None = None,
+        deployment: Any = None,
     ) -> Iterator[str]:
         """Yield text chunks from the model, then the caller parses the full text."""
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_user_prompt(pod, events, logs, retrieved, anomaly, usage, dependencies)},
+            {"role": "user", "content": build_user_prompt(pod, events, logs, retrieved, anomaly, usage, dependencies, deployment)},
         ]
         client = self._get_client()
         kwargs = self._create_kwargs(messages, stream=True)
@@ -531,7 +562,8 @@ class LLMExplainer:
         anomaly: AnomalyScore | None = None,
         usage: PodUsage | None = None,
         dependencies: list[DependencyStatus] | None = None,
+        deployment: Any = None,
     ) -> AsyncIterator[str]:
         # The official OpenAI SDK streaming iterator is sync; wrap it for SSE.
-        for piece in self.explain_stream(pod, events, logs, retrieved, anomaly, usage, dependencies):
+        for piece in self.explain_stream(pod, events, logs, retrieved, anomaly, usage, dependencies, deployment):
             yield piece
