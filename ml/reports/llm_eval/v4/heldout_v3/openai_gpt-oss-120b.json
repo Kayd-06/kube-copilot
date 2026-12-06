@@ -2,9 +2,9 @@
   "model": "openai/gpt-oss-120b",
   "base_url": "https://api.groq.com/openai/v1",
   "status": "partial",
-  "stopped_reason": "in progress: 20 of 34 calls",
+  "stopped_reason": "in progress: 21 of 34 calls",
   "started_at": "2026-12-06T19:00:55+00:00",
-  "finished_at": "2026-12-06T19:17:56+00:00",
+  "finished_at": "2026-12-06T19:32:21+00:00",
   "variants": [
     "full"
   ],
@@ -56,31 +56,31 @@
   },
   "pacing": {
     "tpm": 7000,
-    "waited_s": 660,
+    "waited_s": 1121,
     "retries": 0,
-    "daily_quota_waited_s": 0
+    "daily_quota_waited_s": 400
   },
   "fixtures_dir": "ml/data/llm_eval/heldout_v3",
   "runs": [],
   "summary": {
     "diagnose/full": {
-      "cases": 10,
+      "cases": 11,
       "errors": 1,
-      "latency_p50_s": 1.62,
-      "latency_p95_s": 2.11,
-      "prompt_tokens": 35442,
-      "completion_tokens": 5083,
-      "cost_usd": 0.0084,
-      "category_correct": 9,
-      "category_accuracy": 90.0,
+      "latency_p50_s": 1.67,
+      "latency_p95_s": 2.1,
+      "prompt_tokens": 39842,
+      "completion_tokens": 5651,
+      "cost_usd": 0.0094,
+      "category_correct": 10,
+      "category_accuracy": 90.9,
       "category_accuracy_ci95": [
-        59.6,
-        98.2
+        62.3,
+        98.4
       ],
-      "schema_valid": 90.0,
+      "schema_valid": 90.9,
       "hallucination_rate": 0.0,
       "placeholder_rate": 0.0,
-      "mean_confidence_correct": 0.934,
+      "mean_confidence_correct": 0.933,
       "mean_confidence_wrong": null
     },
     "propose/full": {
@@ -158,6 +158,10 @@
         "propose_n": 1,
         "propose_ok": 1
       },
+      "probe_failure": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1
+      },
       "unschedulable": {
         "propose_n": 1,
         "propose_ok": 1
@@ -177,8 +181,8 @@
         "propose_ok": 1
       },
       "medium": {
-        "diagnose_n": 3,
-        "diagnose_ok": 3,
+        "diagnose_n": 4,
+        "diagnose_ok": 4,
         "propose_n": 4,
         "propose_ok": 4
       }
@@ -977,6 +981,43 @@
       "policy_violations": [],
       "policy_blocked": 0,
       "retried_without_required_tool": false
+    },
+    {
+      "case": "ho_readiness_http_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.716,
+      "prompt_tokens": 4400,
+      "completion_tokens": 568,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is running but never becomes Ready because its readiness probe repeatedly returns 404. The probe was introduced/changed in the latest rollout and checks the path /ready, which does not exist in the default nginx image, causing the Unhealthy events and the pod to stay non\u2011ready.",
+        "likely_root_cause": "Readiness probe misconfiguration \u2013 the probe points to /ready which the container does not serve, introduced by the recent rollout.",
+        "suggested_fix": "Update the readiness probe to use a valid endpoint (e.g., '/' or a custom health page) or remove/adjust it. After changing the probe, roll out the updated Deployment and verify the pod reaches Ready. If a custom /ready file is desired, add it via a ConfigMap or custom image.",
+        "kubectl_commands": [
+          "kubectl describe pod help-center-56f4f7454-h8ph2 -n kc-ho-04",
+          "kubectl get deployment help-center -n kc-ho-04 -o yaml | grep -A5 readinessProbe",
+          "kubectl edit deployment help-center -n kc-ho-04",
+          "kubectl rollout restart deployment/help-center -n kc-ho-04",
+          "kubectl get pod -l app=help-center -n kc-ho-04 --watch"
+        ],
+        "confidence": 0.92
+      },
+      "category": {
+        "correct": true,
+        "predicted": "probe_failure",
+        "also_matched": [
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
     }
   ]
 }

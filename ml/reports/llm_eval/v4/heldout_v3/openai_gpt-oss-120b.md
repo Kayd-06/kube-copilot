@@ -1,18 +1,18 @@
 # LLM eval: `openai/gpt-oss-120b`
 
-Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:17:56+00:00 (UTC) on 17 frozen incidents from `ml/data/llm_eval/heldout_v3/`. Status: **partial**.
+Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:32:21+00:00 (UTC) on 17 frozen incidents from `ml/data/llm_eval/heldout_v3/`. Status: **partial**.
 
-> Stopped early: in progress: 20 of 34 calls
+> Stopped early: in progress: 21 of 34 calls
 
 ## Headline (full context)
 
 | Metric | Value |
 |---|---|
-| Root-cause category accuracy | 9/10 = 90.0% (95% CI (59.6, 98.2)) |
-| JSON/schema valid | 90.0% |
+| Root-cause category accuracy | 10/11 = 90.9% (95% CI (62.3, 98.4)) |
+| JSON/schema valid | 90.9% |
 | Hallucinated resource in a kubectl command | 0.0% of diagnoses |
-| Diagnose latency p50 / p95 | 1.62s / 2.11s |
-| Mean confidence when right / wrong | 0.934 / n/a |
+| Diagnose latency p50 / p95 | 1.67s / 2.1s |
+| Mean confidence when right / wrong | 0.933 / n/a |
 | Remediation (first proposed action) correct | 10/10 = 100.0% (95% CI (72.2, 100.0)) |
 | Proposals targeting the wrong object | 0 |
 | Proposals the policy engine would block | 0/5 |
@@ -31,7 +31,7 @@ Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:17:56+00:00 (UTC) on 17 frozen i
 
 | Task / variant | Cases | Errors | Accuracy | p50 | p95 | Prompt tok | Completion tok | Cost (USD) |
 |---|---|---|---|---|---|---|---|---|
-| diagnose/full | 10 | 1 | 90.0% | 1.62s | 2.11s | 35442 | 5083 | 0.0084 |
+| diagnose/full | 11 | 1 | 90.9% | 1.67s | 2.1s | 39842 | 5651 | 0.0094 |
 | propose/full | 10 | 0 | 100.0% | 0.84s | 1.01s | 23151 | 2090 | 0.0047 |
 
 ## By category (full context)
@@ -47,6 +47,7 @@ Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:17:56+00:00 (UTC) on 17 frozen i
 | missing_config | 1/1 | 1/1 |
 | oom_killed | 1/1 | 1/1 |
 | pod_disruption | 1/1 | 1/1 |
+| probe_failure | 1/1 | 0/0 |
 | unschedulable | 0/0 | 1/1 |
 
 ## By difficulty (full context)
@@ -55,7 +56,7 @@ Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:17:56+00:00 (UTC) on 17 frozen i
 |---|---|---|
 | easy | 5/5 | 5/5 |
 | hard | 1/1 | 1/1 |
-| medium | 3/3 | 4/4 |
+| medium | 4/4 | 4/4 |
 
 ## Per case (full context)
 
@@ -71,6 +72,7 @@ Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:17:56+00:00 (UTC) on 17 frozen i
 | `ho_mem_request_rollout` | unschedulable | LLM request failed: Error code: 400 - Failed to generate JSON. Please adjust your prompt. See 'failed_generati… | ❌ | rollback_deployment | rollback_deployment | ✅ |
 | `ho_oom_render_first` | oom_killed | The container exceeds its 48Mi memory limit, triggering OOMKilled and a CrashLoopBackOff restart loop. | ✅ | no_action | no_action | ✅ |
 | `ho_pod_kill_two` | pod_disruption | External pod disruption – the previous pod instances were killed (e.g., by a node drain, manual delete, or kub… | ✅ | no_action | no_action | ✅ |
+| `ho_readiness_http_rollout` | probe_failure | Readiness probe misconfiguration – the probe points to /ready which the container does not serve, introduced b… | ✅ | rollback_deployment |  | ❌ |
 
 ## How this is scored
 
@@ -78,5 +80,5 @@ Run 2026-12-06T19:00:55+00:00 → 2026-12-06T19:17:56+00:00 (UTC) on 17 frozen i
 - **Remediation**: the first proposed action (or `no_action` when none) must be in the case's acceptable set.
 - **Schema**: the raw reply must be one JSON object with the five keys and right types.
 - **Hallucination**: namespaces/resource names in `kubectl_commands` that do not appear in the prompt. Placeholders like `<svc>` are counted separately, not as hallucinations.
-- **Latency** is the API round trip of the successful attempt (pacing/429 waits excluded). Pacing waited 660s and retried 0 rate-limited calls.
+- **Latency** is the API round trip of the successful attempt (pacing/429 waits excluded). Pacing waited 1121s and retried 0 rate-limited calls.
 - **Cost** uses Groq list prices (console.groq.com/docs/models, checked 2026-11-13).
