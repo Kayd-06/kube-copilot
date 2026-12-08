@@ -1,0 +1,361 @@
+{
+  "schema_version": 3,
+  "id": "v4_env_upstream_rename_rollout",
+  "title": "Rollout points the upstream URL at a Service that does not exist",
+  "labels": {
+    "category": "dependency_connectivity",
+    "expected_actions": [
+      "rollback_deployment"
+    ],
+    "expected_runbooks": [
+      "crashloopbackoff.md",
+      "dns-issues.md"
+    ],
+    "difficulty": "hard",
+    "fault": "Deployment updated PRICING_URL http://pricing/ -> http://pricing-v2/ (and APP_VERSION 4.1.0 -> 4.2.0); there is no Service pricing-v2, so the name does not resolve and the client exits 1 and crashloops. The pricing Service is healthy; the previous revision worked.",
+    "notes": "The dependency check says MISSING, but the rollout introduced the missing name."
+  },
+  "namespace": "kc-v4-06",
+  "workload": "cart",
+  "pod_name": "cart-857bd6b76d-hq4b7",
+  "captured_at": "2026-12-06T17:59:18+00:00",
+  "cluster": "kind kube-copilot (single node, Kubernetes v1.31.0)",
+  "diagnose_input": {
+    "pod": {
+      "name": "cart-857bd6b76d-hq4b7",
+      "namespace": "kc-v4-06",
+      "phase": "Running",
+      "reason": "CrashLoopBackOff",
+      "message": "back-off 40s restarting failed container=cart pod=cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed)",
+      "restart_count": 3,
+      "ready": false,
+      "created_at": "2026-12-06T17:57:42Z",
+      "node": "kube-copilot-control-plane",
+      "qos_class": "Burstable",
+      "containers": [
+        {
+          "name": "cart",
+          "ready": false,
+          "restart_count": 3,
+          "state": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 40s restarting failed container=cart pod=cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed)",
+          "exit_code": 1,
+          "resources": {
+            "requests": {
+              "cpu": "10m",
+              "memory": "16Mi"
+            },
+            "limits": {
+              "memory": "64Mi"
+            }
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "type": "Normal",
+        "reason": "Scheduled",
+        "message": "Successfully assigned kc-v4-06/cart-857bd6b76d-hq4b7 to kube-copilot-control-plane",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:57:42Z",
+        "last_timestamp": "2026-12-06T17:57:42Z",
+        "source": "default-scheduler"
+      },
+      {
+        "type": "Normal",
+        "reason": "Pulled",
+        "message": "Container image \"curlimages/curl:8.11.1\" already present on machine",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:42Z",
+        "last_timestamp": "2026-12-06T17:58:32Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Created",
+        "message": "Created container cart",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:42Z",
+        "last_timestamp": "2026-12-06T17:58:32Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Started",
+        "message": "Started container cart",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:42Z",
+        "last_timestamp": "2026-12-06T17:58:32Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Warning",
+        "reason": "BackOff",
+        "message": "Back-off restarting failed container cart in pod cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed)",
+        "count": 7,
+        "first_timestamp": "2026-12-06T17:57:50Z",
+        "last_timestamp": "2026-12-06T17:59:15Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      }
+    ],
+    "logs": {
+      "current": "2026-12-06T17:58:32.523568431Z 2026-12-06T17:58:32+00:00 INFO cart starting, upstream=http://pricing-v2/\n2026-12-06T17:58:35.531343962Z curl: (28) Resolving timed out after 3001 milliseconds\n2026-12-06T17:58:35.533539771Z 2026-12-06T17:58:35+00:00 ERROR upstream request to http://pricing-v2/ failed, exiting\n",
+      "previous": "2026-12-06T17:58:32.523568431Z 2026-12-06T17:58:32+00:00 INFO cart starting, upstream=http://pricing-v2/\n2026-12-06T17:58:35.531343962Z curl: (28) Resolving timed out after 3001 milliseconds\n2026-12-06T17:58:35.533539771Z 2026-12-06T17:58:35+00:00 ERROR upstream request to http://pricing-v2/ failed, exiting\n",
+      "container": "cart"
+    },
+    "retrieval_query": "Running CrashLoopBackOff back-off 40s restarting failed container=cart pod=cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed) CrashLoopBackOff back-off 40s restarting failed container=cart pod=cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed) exit code 1 Scheduled Successfully assigned kc-v4-06/cart-857bd6b76d-hq4b7 to kube-copilot-control-plane Pulled Container image \"curlimages/curl:8.11.1\" already present on machine Created Created container cart Started Started container cart BackOff Back-off restarting failed container cart in pod cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed) 2026-12-06T17:58:32.523568431Z 2026-12-06T17:58:32+00:00 INFO cart starting, upstream=http://pricing-v2/ 2026-12-06T17:58:35.531343962Z curl: (28) Resolving timed out after 3001 milliseconds 2026-12-06T17:58:35.533539771Z 2026-12-06T17:58:35+00:00 ERROR upstream request to http://pricing-v2/ failed, exiting 2026-12-06T17:58:32.523568431Z 2026-12-06T17:58:32+00:00 INFO cart starting, upstream=http://pricing-v2/ 2026-12-06T17:58:35.531343962Z curl: (28) Resolving timed out after 3001 milliseconds 2026-12-06T17:58:35.533539771Z 2026-12-06T17:58:35+00:00 ERROR upstream request to http://pricing-v2/ failed, exiting",
+    "retrieved": [
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- `kubectl get pods` shows `STATUS` as `CrashLoopBackOff` or `Error` with a climbing restart count.\n- The pod phase may still be `Running` because a container is mid-backoff, not because the app is healthy.\n- Current logs are often empty or just a short \"waiting\" message. The useful signal is usually in the **previous** container logs (`kubectl logs --previous`).\n- Events include `BackOff`, `Failed`, or `Unhealthy` from the kubelet.",
+        "score": 0.7973981837659295,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "CrashLoopBackOff",
+        "text": "# CrashLoopBackOff\n\nA pod is in `CrashLoopBackOff` when Kubernetes has started the container repeatedly and it keeps exiting. The kubelet backs off between restarts, so the pod can sit in this state for a long time while the application itself only lives for a few seconds at a time.",
+        "score": 0.7910074844162598,
+        "kind": "runbook"
+      },
+      {
+        "title": "CPU throttling",
+        "source": "cpu-throttling.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- Raise the CPU `limit` (or remove it and rely on `requests` for scheduling) to a value measured from real usage plus headroom.\n- If a recent rollout lowered the limit and the pod is now throttled, the rollout caused a regression, even though the pod is `Running` and `Ready` with no restarts. Roll back to the previous revision, which restores the limit, then fix the manifest. \"No crash\" does not mean \"no incident\": slower work is the failure.\n- Scale out (more replicas) when the work can be spread across pods; this does not make a single slow request faster.\n- Size runtime thread pools to the cgroup quota (`GOMAXPROCS`, `-XX:ActiveProcessorCount`, worker counts).\n- Raise probe `timeoutSeconds` if probes fail only because the container is throttled.",
+        "score": 0.7607172580928709,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Read the last termination reason and exit code:\n\n   ```bash\n   kubectl describe pod <pod> -n <ns>\n   kubectl get pod <pod> -n <ns> -o jsonpath='{range .status.containerStatuses[*]}{.name}{\" \"}{.state}{\" \"}{.lastState.terminated}{\"\\n\"}{end}'\n   ```\n\n2. Always fetch previous logs if `restartCount > 0`:\n\n   ```bash\n   kubectl logs <pod> -n <ns> --previous --tail=200\n   kubectl logs <pod> -n <ns> --tail=200\n   ```\n\n3. Confirm the command that actually ran (`command` / `args` in the pod spec) and whether the image entrypoint expects different arguments.\n4. If logs mention a missing file, env var, or connection refused, inspect the related ConfigMap, Secret, and Service.",
+        "score": 0.7592732534705524,
+        "kind": "runbook"
+      },
+      {
+        "title": "App stuck after its dependency recovered (stale startup state)",
+        "source": "stale-dependency.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- **Restart the workload** so it reconnects: `kubectl rollout restart deploy/<name> -n <ns>`. For one stuck replica among healthy ones, delete that pod.\n- Do **not** change or remove the readiness probe. It is correctly reporting that the app is not ready.\n- Do not roll back. The pod spec is not the problem.\n- Long term: retry the dependency with backoff instead of only checking at startup, re-create connections on failure, and make readiness reflect the current state of the dependency.",
+        "score": 0.7592289033672941,
+        "kind": "runbook"
+      }
+    ],
+    "knowledge_unavailable": false,
+    "anomaly": {
+      "namespace": "kc-v4-06",
+      "name": "cart-857bd6b76d-hq4b7",
+      "score": 0.9956,
+      "is_anomaly": true,
+      "threshold": 0.013067,
+      "metric_anomaly": true,
+      "detectors": [
+        "isolation_forest",
+        "lifecycle"
+      ],
+      "lifecycle_signals": [
+        {
+          "kind": "container_restarted",
+          "at": "2026-12-06T17:58:35Z",
+          "workload": "cart",
+          "pod": "cart-857bd6b76d-hq4b7",
+          "detail": "+1 (Error)"
+        },
+        {
+          "kind": "event:BackOff",
+          "at": "2026-12-06T17:59:15Z",
+          "workload": "cart",
+          "pod": "cart-857bd6b76d-hq4b7",
+          "detail": "Back-off restarting failed container cart in pod cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed)"
+        }
+      ],
+      "contributing_features": [
+        {
+          "name": "restart_rate_per_min",
+          "value": 2.0,
+          "zscore": 33.05053298920745,
+          "direction": "high"
+        },
+        {
+          "name": "restart_delta",
+          "value": 3.0,
+          "zscore": 17.95012546133618,
+          "direction": "high"
+        },
+        {
+          "name": "restart_last",
+          "value": 3.0,
+          "zscore": 11.43625171309188,
+          "direction": "high"
+        },
+        {
+          "name": "mem_mean_mib",
+          "value": 2.7734375,
+          "zscore": -4.803534262227886,
+          "direction": "low"
+        },
+        {
+          "name": "mem_last_mib",
+          "value": 2.7734375,
+          "zscore": -4.798367508208106,
+          "direction": "low"
+        }
+      ],
+      "series": [
+        {
+          "ts": 1796579868.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579883.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0433,
+          "restarts": 1.0
+        },
+        {
+          "ts": 1796579898.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0433,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796579913.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0433,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796579928.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0433,
+          "restarts": 3.0
+        },
+        {
+          "ts": 1796579943.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0433,
+          "restarts": 3.0
+        },
+        {
+          "ts": 1796579958.0,
+          "cpu": 0.0,
+          "memory_mib": 2.773,
+          "mem_to_limit_ratio": 0.0433,
+          "restarts": 3.0
+        }
+      ],
+      "warning": null
+    },
+    "anomaly_unavailable": false,
+    "usage": {
+      "containers": [
+        {
+          "name": "cart",
+          "cpu_cores": null,
+          "cpu_limit_cores": null,
+          "cpu_request_cores": 0.01,
+          "cpu_throttled_ratio": null,
+          "memory_mib": 2.8,
+          "memory_limit_mib": 64.0
+        }
+      ],
+      "window": "5m"
+    },
+    "dependencies": [
+      {
+        "source": "env PRICING_URL",
+        "target": "http://pricing-v2/",
+        "namespace": "kc-v4-06",
+        "service": "pricing-v2",
+        "exists": false,
+        "backing_pods": null,
+        "ready_pods": null,
+        "ready_since": null,
+        "port_mismatch": null,
+        "note": "no Service named pricing-v2 in namespace kc-v4-06; the name will not resolve"
+      }
+    ]
+  },
+  "propose_input": {
+    "deployment": {
+      "namespace": "kc-v4-06",
+      "name": "cart",
+      "replicas": 1,
+      "ready": 0,
+      "available": 0,
+      "updated": 1,
+      "generation": 2,
+      "observed_generation": 2,
+      "revision": 2,
+      "previous_revision": 1,
+      "summary": {
+        "replicas": 1,
+        "revision": 2,
+        "template": {
+          "annotations": {},
+          "containers": [
+            {
+              "name": "cart",
+              "image": "curlimages/curl:8.11.1",
+              "command": [
+                "sh",
+                "-c",
+                "echo \"$(date -Iseconds) INFO cart starting, upstream=$PRICING_URL\"; while true; do curl -fsS -m 3 -o /dev/null \"$PRICING_URL\" || { echo \"$(date -Iseconds) ERROR upstream request to $PRICING_URL failed, exiting\"; exit 1; }; echo \"$(date -Iseconds) INFO upstream ok\"; sleep 5; done"
+              ],
+              "args": null
+            }
+          ]
+        }
+      },
+      "previous_summary": {
+        "annotations": {},
+        "containers": [
+          {
+            "name": "cart",
+            "image": "curlimages/curl:8.11.1",
+            "command": [
+              "sh",
+              "-c",
+              "echo \"$(date -Iseconds) INFO cart starting, upstream=$PRICING_URL\"; while true; do curl -fsS -m 3 -o /dev/null \"$PRICING_URL\" || { echo \"$(date -Iseconds) ERROR upstream request to $PRICING_URL failed, exiting\"; exit 1; }; echo \"$(date -Iseconds) INFO upstream ok\"; sleep 5; done"
+            ],
+            "args": null
+          }
+        ]
+      },
+      "template_diff": [
+        "~ spec.containers[cart].env[APP_VERSION].value: \"4.1.0\" -> \"4.2.0\"",
+        "~ spec.containers[cart].env[PRICING_URL].value: \"http://pricing/\" -> \"http://pricing-v2/\""
+      ],
+      "template_refs": {}
+    },
+    "pod_state": {
+      "namespace": "kc-v4-06",
+      "name": "cart-857bd6b76d-hq4b7",
+      "controller_kind": "ReplicaSet",
+      "controller_name": "cart-857bd6b76d",
+      "deployment": "cart",
+      "crashlooping": true,
+      "restart_count": 3,
+      "reason": "CrashLoopBackOff"
+    },
+    "signals": [
+      "container_restarted pod=cart-857bd6b76d-hq4b7 +1 (Error)",
+      "event:BackOff pod=cart-857bd6b76d-hq4b7 Back-off restarting failed container cart in pod cart-857bd6b76d-hq4b7_kc-v4-06(743213a9-1876-4142-a126-8df4329ff8ed)"
+    ]
+  }
+}

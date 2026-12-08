@@ -15,6 +15,7 @@ from app.actions.policy import DeploymentState, PolicyConfig
 from app.config import Settings, get_settings
 from app.llm_explainer import LLMError
 from app.dependencies import dependency_lines
+from app.rollout import assess, assessment_lines
 from app.llm_explainer import THROTTLED_HIGH
 from app.logcompact import compact_logs
 from app.models import DependencyStatus, PodEvent, PodLogs, PodSummary, PodUsage
@@ -106,10 +107,23 @@ Rules:
   or work that got slower. This holds even when the pod is Running and Ready and
   nothing crashes. Being Ready is not proof that a resource change was harmless.
   Prefer rollback_deployment to restore the previous resources.
-- Dependencies: "Dependencies" says whether each in-cluster Service the pod's
-  env points at is serving now. If a dependency is down or missing now, neither
-  a rollback nor a restart of this workload helps: call no_action and say which
-  dependency to restore.
+- "Rollout assessment" is computed from Kubernetes state. LINKED / ROLLOUT-CAUSED
+  means a failure signal points at a field the latest rollout changed (the
+  image it cannot pull, a Secret/ConfigMap/volume or key it started to
+  reference that is missing, a probe it added that fails, a limit it lowered,
+  a command or env value it changed that the app rejects): prefer
+  rollback_deployment. That holds even when the error looks external (a
+  registry or DNS error for the new image, a missing Secret, a missing
+  Service named by an env value the rollout changed). NO ROLLOUT means there is
+  no previous revision: never call rollback_deployment and never attribute the
+  incident to a rollout. NOT LINKED means rolling back would most likely not
+  help.
+- Dependencies: "Dependencies" lists only in-cluster Services the pod's env
+  points at, and whether each is serving now. A Secret, ConfigMap, volume, image
+  or registry is not a dependency for this rule. Only when a listed Service is
+  DEPENDENCY DOWN NOW or DEPENDENCY MISSING *and* the rollout assessment is not
+  LINKED does neither a rollback nor a restart of this workload help: call
+  no_action and say which dependency to restore.
 - restart_deployment and delete_pod do not fix a deterministic bug in the
   current revision; do not propose them for that. They do help when a pod is
   stuck on state that a fresh pod would not have. A typical case: the pod logged
@@ -235,6 +249,12 @@ def build_context(
                 f"{deployment.revision}; ~ changed, + added, - removed)",
                 "\n".join(annotate_diff(line) for line in deployment.template_diff) or "(no pod-template differences)",
             ]
+        try:
+            rollout = assessment_lines(assess(deployment, pod, events, logs, usage, dependencies))
+        except Exception:  # noqa: BLE001 — context helper, never required
+            rollout = []
+        if rollout:
+            parts += ["## Rollout assessment", "\n".join(rollout[1:])]
     else:
         parts.append("## Owning Deployment\n(none: the pod is not managed by a Deployment)")
     use = usage_lines(usage)

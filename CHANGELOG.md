@@ -7,6 +7,22 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Fixed (from the LLM eval, v4 fixes)
+
+- **Rollout evidence** (`app/rollout.py`), sent to both Diagnose and the proposer. From the Deployment's ReplicaSet revisions and the pod-template diff it says `NO ROLLOUT` (revision 1), `LINKED`/`ROLLOUT-CAUSED` (a failure signal points at a field the latest rollout changed: an image it can't pull, a Secret/ConfigMap/volume/key it started referencing, a probe it added, a limit it lowered, a command or env value it changed, an init container it added), or `NOT LINKED`. Diagnose now receives the owning Deployment; before, it had no rollout information at all.
+- **Scoped dependency rule.** "Dependency down, don't act" now applies only to in-cluster Services in the dependency check that are down or missing, and only when the failure isn't linked to the rollout. A Secret, ConfigMap, volume, image or registry is not a dependency. This addresses the PR #34 regressions (`ho_secret_volume_rollout`, `ho_img_quay_rollout`, `ho_pod_kill_two`).
+
+### Added (eval, v4 fixes)
+
+- **Held-out v4**: 12 fresh incidents captured live on kind with Chaos Mesh (7 rollout-caused, 5 rollback traps), with the labels and rubric committed before capture and before any model run (`cases_heldout_v4.py`, `rubric_heldout_v4.md`). `capture.py --set heldout_v4` and a Chaos Mesh `container_kill` hook.
+- Harness: `--by-case`, `--first`, and the report is written after every call so an interrupted run can `--resume`. `make eval-compare-v4`.
+- Results (`ml/reports/llm_eval/v4/README.md`), hand-checked, held-out v4, PR #34 code → this PR:
+  - **gpt-oss-120b:** root cause 11/12 → 11/12, remediation 10/12 → 12/12, rollbacks needed 5/7 → 7/7.
+  - **gpt-oss-20b:** root cause 10/12 → 10/12, remediation 10/12 → 11/12, rollbacks needed 5/7 → 7/7.
+  - Rollback avoided on 5/5 traps by both models and both code versions. The "roll back whenever a previous revision exists" baseline scores 8/12.
+  - New issues: 20b now blames the rollout for a Secret edited afterwards (Diagnose only; the proposer still declined) and restarts a pod that recovered from a container kill.
+- Held-out v3 re-run is complete. All three PR #34 regressions are fixed (`ho_secret_volume_rollout` 120b and `ho_img_quay_rollout` 20b now roll back; `ho_pod_kill_two` 120b no longer blames a rollout). Root cause, hand-checked, PR #34 → this PR: 120b 16/17 → 17/17, 20b 17/17 → 16/17 (new miss: `ho_trap_node_cordoned`, borderline). Remediation 16/17 → 17/17 for both. The original-38 re-run is complete for 120b (root cause 38/38; remediation 37/38) and complete for 20b (root cause 36/38, with two new Diagnose misses; remediation 38/38). Three 120b calls first errored and were retried with `--resume`; see the v4 report.
+
 ### Fixed (from the LLM eval, PR #34)
 
 - **Dependency check** (`app/dependencies.py`). For the in-cluster Services named in a pod's env, it reports whether each one exists, its Ready backing pods and when they became Ready, and whether the Service `targetPort` matches a port the pods declare. The result is added to Diagnose and the proposer as a verdict: missing, down now, port mismatch, or recovered after this pod started. It is also returned as `DiagnoseResponse.dependencies`. A new `stale-dependency.md` runbook covers the recovered case.

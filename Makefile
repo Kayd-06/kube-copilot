@@ -7,7 +7,7 @@
 	grafana-up grafana-forward chaos-up chaos-run chaos-stop chaos-down \
 	collect collect-dry-run train-real eval-lifecycle \
 	actions-demo-up backend-dev-actions actions-e2e \
-	eval eval-ablations eval-dry-run eval-capture eval-judge eval-heldout eval-capture-heldout eval-compare eval-compare-all help
+	eval eval-ablations eval-dry-run eval-capture eval-judge eval-heldout eval-capture-heldout eval-compare eval-compare-all eval-compare-v4 help
 
 KIND_CLUSTER ?= kube-copilot
 IMAGE_TAG ?= dev
@@ -66,6 +66,7 @@ help:
 	@echo "  eval-capture-heldout  Re-create the held-out incidents on kind"
 	@echo "  eval-compare     Before/after table for the default model (v2 vs v3 reports + hand checks)"
 	@echo "  eval-compare-all Before/after tables for both models: PR #33 vs PR #34, original 38 and held-out"
+	@echo "  eval-compare-v4  Before/after tables for both models: PR #34 vs the v4 fixes (held-out v4, held-out v3, original 38)"
 
 cluster-up:
 	kind create cluster --config demo/kind-config.yaml
@@ -301,6 +302,26 @@ eval-compare-all:
 			--before-hand ml/data/llm_eval/hand_checks_heldout.json ml/data/llm_eval/hand_checks_traps_before.json \
 			--after ml/reports/llm_eval/heldout_v3/openai_gpt-oss-$$m.json --after-hand ml/data/llm_eval/hand_checks_heldout_v3.json \
 			--fixtures ml/data/llm_eval/heldout_v3; \
+	done
+
+# v4 fixes: before = PR #34 code, after = the v4-fixes code (ml/reports/llm_eval/v4/README.md)
+eval-compare-v4:
+	@for m in 120b 20b; do \
+		echo "### held-out v4 (fresh)"; \
+		PYTHONPATH=.:backend $(ROOT_PY) -m ml.llm_eval.compare \
+			--before ml/reports/llm_eval/v4/heldout_v4_before/openai_gpt-oss-$$m.json --before-hand ml/data/llm_eval/hand_checks_heldout_v4_before.json \
+			--after ml/reports/llm_eval/v4/heldout_v4/openai_gpt-oss-$$m.json --after-hand ml/data/llm_eval/hand_checks_heldout_v4.json \
+			--fixtures ml/data/llm_eval/heldout_v4; \
+		echo "### held-out v3"; \
+		PYTHONPATH=.:backend $(ROOT_PY) -m ml.llm_eval.compare \
+			--before ml/reports/llm_eval/heldout_v3/openai_gpt-oss-$$m.json --before-hand ml/data/llm_eval/hand_checks_heldout_v3.json \
+			--after ml/reports/llm_eval/v4/heldout_v3/openai_gpt-oss-$$m.json --after-hand ml/data/llm_eval/hand_checks_heldout_v3_after.json \
+			--fixtures ml/data/llm_eval/heldout_v3; \
+		echo "### original 38"; \
+		PYTHONPATH=.:backend $(ROOT_PY) -m ml.llm_eval.compare \
+			--before ml/reports/llm_eval/v3/openai_gpt-oss-$$m.json --before-hand ml/data/llm_eval/hand_checks_v3.json \
+			--after ml/reports/llm_eval/v4/cases_v3/openai_gpt-oss-$$m.json --after-hand ml/data/llm_eval/hand_checks_v4.json \
+			--fixtures ml/data/llm_eval/cases_v3; \
 	done
 
 RESULTS ?= ml/reports/llm_eval/openai_gpt-oss-120b.json

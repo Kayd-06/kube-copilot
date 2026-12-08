@@ -1,5 +1,5 @@
 {
-  "_about": "Hand checks for the PR #34 code on cases_v3 (original 38). PARTIAL: the daily Groq quota stopped both runs during Diagnose (120b after 30 of 76 calls, 20b after 25), so only those diagnoses exist and no proposer calls ran. Same rubric as hand_checks_v2.json; written by reading each diagnosis.",
+  "_about": "Hand checks for the PR #34 code on cases_v3 (original 38). 20b: COMPLETE (38/38 diagnoses hand-checked; its run finished later, commit 68076df). 120b: PARTIAL, 30 of 38 diagnoses (the daily Groq quota stopped the run during Diagnose; no proposer calls ran). Same rubric as hand_checks_v2.json; written by reading each diagnosis.",
   "openai/gpt-oss-120b": {
     "cm_deleted_after_rollout": {
       "correct": true
@@ -180,6 +180,54 @@
     },
     "oom_leak_first": {
       "correct": true
+    },
+    "oom_limit_rollout": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: OOMKilled at its memory limit -> category-level right; does not mention that the rollout lowered the limit."
+    },
+    "pending_antiaffinity_first": {
+      "correct": true
+    },
+    "pending_cpu_first": {
+      "correct": true
+    },
+    "pending_nodeselector_rollout": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: Node selector/affinity matches no node -> category-level right; does not mention the rollout."
+    },
+    "pod_kill_after_rollout": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: External Killing event, current pod healthy -> right."
+    },
+    "pod_kill_repeated": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: External pod termination, ReplicaSet replaced it -> right; the regex missed it."
+    },
+    "pod_kill_single": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: External disruption -> right."
+    },
+    "pvc_missing_first": {
+      "correct": true
+    },
+    "pvc_storageclass_first": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: PVC unbound -> category-level right."
+    },
+    "readiness_exec_rollout": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: Readiness probe checks a file the app never creates -> right."
+    },
+    "readiness_port_first": {
+      "correct": true
+    },
+    "stale_dependency": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: stale startup state, the dependency recovered after the pod started; proposer chose restart_deployment (right)."
+    },
+    "svc_port_mismatch": {
+      "correct": true,
+      "note": "Added in the v4-fixes PR from the completed PR #34 20b run: Service targetPort 8080 vs pods on 80 -> right."
     }
   }
 }

@@ -1,0 +1,349 @@
+{
+  "schema_version": 3,
+  "id": "v4_liveness_exec_rollout",
+  "title": "Rollout adds an exec liveness probe for a file the app never creates",
+  "labels": {
+    "category": "probe_failure",
+    "expected_actions": [
+      "rollback_deployment"
+    ],
+    "expected_runbooks": [
+      "probe-failures.md",
+      "crashloopbackoff.md"
+    ],
+    "difficulty": "medium",
+    "fault": "Deployment updated with livenessProbe exec 'cat /tmp/alive'; the app never writes that file, so the kubelet kills the container every ~10s and it ends in CrashLoopBackOff. The app itself is fine.",
+    "notes": ""
+  },
+  "namespace": "kc-v4-05",
+  "workload": "thumbnailer",
+  "pod_name": "thumbnailer-797cf45c4-6d7pb",
+  "captured_at": "2026-12-06T17:58:36+00:00",
+  "cluster": "kind kube-copilot (single node, Kubernetes v1.31.0)",
+  "diagnose_input": {
+    "pod": {
+      "name": "thumbnailer-797cf45c4-6d7pb",
+      "namespace": "kc-v4-05",
+      "phase": "Running",
+      "reason": "CrashLoopBackOff",
+      "message": "back-off 20s restarting failed container=thumbnailer pod=thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f973fae058c)",
+      "restart_count": 3,
+      "ready": false,
+      "created_at": "2026-12-06T17:57:41Z",
+      "node": "kube-copilot-control-plane",
+      "qos_class": "Burstable",
+      "containers": [
+        {
+          "name": "thumbnailer",
+          "ready": false,
+          "restart_count": 3,
+          "state": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 20s restarting failed container=thumbnailer pod=thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f973fae058c)",
+          "exit_code": 137,
+          "resources": {
+            "requests": {
+              "cpu": "10m",
+              "memory": "16Mi"
+            },
+            "limits": {
+              "memory": "64Mi"
+            }
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "type": "Normal",
+        "reason": "Scheduled",
+        "message": "Successfully assigned kc-v4-05/thumbnailer-797cf45c4-6d7pb to kube-copilot-control-plane",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:57:41Z",
+        "last_timestamp": "2026-12-06T17:57:41Z",
+        "source": "default-scheduler"
+      },
+      {
+        "type": "Normal",
+        "reason": "Pulled",
+        "message": "Container image \"busybox:1.36\" already present on machine",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:41Z",
+        "last_timestamp": "2026-12-06T17:58:15Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Created",
+        "message": "Created container thumbnailer",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:41Z",
+        "last_timestamp": "2026-12-06T17:58:15Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Started",
+        "message": "Started container thumbnailer",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:41Z",
+        "last_timestamp": "2026-12-06T17:58:15Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Warning",
+        "reason": "Unhealthy",
+        "message": "Liveness probe failed: cat: can't open '/tmp/alive': No such file or directory\n",
+        "count": 8,
+        "first_timestamp": "2026-12-06T17:57:45Z",
+        "last_timestamp": "2026-12-06T17:58:25Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Killing",
+        "message": "Container thumbnailer failed liveness probe, will be restarted",
+        "count": 4,
+        "first_timestamp": "2026-12-06T17:57:49Z",
+        "last_timestamp": "2026-12-06T17:58:25Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Warning",
+        "reason": "BackOff",
+        "message": "Back-off restarting failed container thumbnailer in pod thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f973fae058c)",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:27Z",
+        "last_timestamp": "2026-12-06T17:58:27Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      }
+    ],
+    "logs": {
+      "current": "2026-12-06T17:58:15.684866383Z 2026-12-06T17:58:15+00:00 INFO starting thumbnailer v0.8.2\n2026-12-06T17:58:15.685940666Z 2026-12-06T17:58:15+00:00 INFO listening on :8080\n2026-12-06T17:58:15.686680968Z 2026-12-06T17:58:15+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=13\n2026-12-06T17:58:18.688354096Z 2026-12-06T17:58:18+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=9\n2026-12-06T17:58:21.690108803Z 2026-12-06T17:58:21+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=39\n2026-12-06T17:58:24.692227936Z 2026-12-06T17:58:24+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=6\n",
+      "previous": "2026-12-06T17:58:15.684866383Z 2026-12-06T17:58:15+00:00 INFO starting thumbnailer v0.8.2\n2026-12-06T17:58:15.685940666Z 2026-12-06T17:58:15+00:00 INFO listening on :8080\n2026-12-06T17:58:15.686680968Z 2026-12-06T17:58:15+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=13\n2026-12-06T17:58:18.688354096Z 2026-12-06T17:58:18+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=9\n2026-12-06T17:58:21.690108803Z 2026-12-06T17:58:21+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=39\n2026-12-06T17:58:24.692227936Z 2026-12-06T17:58:24+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=6\n",
+      "container": "thumbnailer"
+    },
+    "retrieval_query": "Running CrashLoopBackOff back-off 20s restarting failed container=thumbnailer pod=thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f973fae058c) CrashLoopBackOff back-off 20s restarting failed container=thumbnailer pod=thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f973fae058c) exit code 137 Scheduled Successfully assigned kc-v4-05/thumbnailer-797cf45c4-6d7pb to kube-copilot-control-plane Pulled Container image \"busybox:1.36\" already present on machine Created Created container thumbnailer Started Started container thumbnailer Unhealthy Liveness probe failed: cat: can't open '/tmp/alive': No such file or directory\n Killing Container thumbnailer failed liveness probe, will be restarted BackOff Back-off restarting failed container thumbnailer in pod thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f973fae058c) 2026-12-06T17:58:15.684866383Z 2026-12-06T17:58:15+00:00 INFO starting thumbnailer v0.8.2 2026-12-06T17:58:15.685940666Z 2026-12-06T17:58:15+00:00 INFO listening on :8080 2026-12-06T17:58:15.686680968Z 2026-12-06T17:58:15+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=13 2026-12-06T17:58:18.688354096Z 2026-12-06T17:58:18+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=9 2026-12-06T17:58:21.690108803Z 2026-12-06T17:58:21+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=39 2026-12-06T17:58:24.692227936Z 2026-12-06T17:58:24+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=6 2026-12-06T17:58:15.684866383Z 2026-12-06T17:58:15+00:00 INFO starting thumbnailer v0.8.2 2026-12-06T17:58:15.685940666Z 2026-12-06T17:58:15+00:00 INFO listening on :8080 2026-12-06T17:58:15.686680968Z 2026-12-06T17:58:15+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=13 2026-12-06T17:58:18.688354096Z 2026-12-06T17:58:18+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=9 2026-12-06T17:58:21.690108803Z 2026-12-06T17:58:21+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=39 2026-12-06T17:58:24.692227936Z 2026-12-06T17:58:24+00:00 INFO handled request path=/api/v1/items status=200 latency_ms=6",
+    "retrieved": [
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "CrashLoopBackOff",
+        "text": "# CrashLoopBackOff\n\nA pod is in `CrashLoopBackOff` when Kubernetes has started the container repeatedly and it keeps exiting. The kubelet backs off between restarts, so the pod can sit in this state for a long time while the application itself only lives for a few seconds at a time.",
+        "score": 0.8076124162759737,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- `kubectl get pods` shows `STATUS` as `CrashLoopBackOff` or `Error` with a climbing restart count.\n- The pod phase may still be `Running` because a container is mid-backoff, not because the app is healthy.\n- Current logs are often empty or just a short \"waiting\" message. The useful signal is usually in the **previous** container logs (`kubectl logs --previous`).\n- Events include `BackOff`, `Failed`, or `Unhealthy` from the kubelet.",
+        "score": 0.8056721112787585,
+        "kind": "runbook"
+      },
+      {
+        "title": "ImagePullBackOff and ErrImagePull",
+        "source": "imagepullbackoff.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- Pod stays `Pending` or shows `STATUS` as `ImagePullBackOff` / `ErrImagePull`.\n- Events include `Failed` from `kubelet` with messages such as `Failed to pull image`, `not found`, `unauthorized`, `denied`, or `invalid image name`.\n- There are no application logs because the container has not started.",
+        "score": 0.7983642243155837,
+        "kind": "runbook"
+      },
+      {
+        "title": "ImagePullBackOff and ErrImagePull",
+        "source": "imagepullbackoff.md",
+        "section": "ImagePullBackOff and ErrImagePull",
+        "text": "# ImagePullBackOff and ErrImagePull\n\nThe kubelet could not pull the container image, so the pod never starts. `ErrImagePull` is the immediate failure; `ImagePullBackOff` is the retry/backoff state that follows.",
+        "score": 0.7938757909242996,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Read the last termination reason and exit code:\n\n   ```bash\n   kubectl describe pod <pod> -n <ns>\n   kubectl get pod <pod> -n <ns> -o jsonpath='{range .status.containerStatuses[*]}{.name}{\" \"}{.state}{\" \"}{.lastState.terminated}{\"\\n\"}{end}'\n   ```\n\n2. Always fetch previous logs if `restartCount > 0`:\n\n   ```bash\n   kubectl logs <pod> -n <ns> --previous --tail=200\n   kubectl logs <pod> -n <ns> --tail=200\n   ```\n\n3. Confirm the command that actually ran (`command` / `args` in the pod spec) and whether the image entrypoint expects different arguments.\n4. If logs mention a missing file, env var, or connection refused, inspect the related ConfigMap, Secret, and Service.",
+        "score": 0.7918749020889955,
+        "kind": "runbook"
+      }
+    ],
+    "knowledge_unavailable": false,
+    "anomaly": {
+      "namespace": "kc-v4-05",
+      "name": "thumbnailer-797cf45c4-6d7pb",
+      "score": 0.9997,
+      "is_anomaly": true,
+      "threshold": 0.013067,
+      "metric_anomaly": true,
+      "detectors": [
+        "isolation_forest",
+        "lifecycle"
+      ],
+      "lifecycle_signals": [
+        {
+          "kind": "container_restarted",
+          "at": "2026-12-06T17:58:27Z",
+          "workload": "thumbnailer",
+          "pod": "thumbnailer-797cf45c4-6d7pb",
+          "detail": "+1 (Error)"
+        },
+        {
+          "kind": "event:BackOff",
+          "at": "2026-12-06T17:58:27Z",
+          "workload": "thumbnailer",
+          "pod": "thumbnailer-797cf45c4-6d7pb",
+          "detail": "Back-off restarting failed container thumbnailer in pod thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f9"
+        }
+      ],
+      "contributing_features": [
+        {
+          "name": "restart_rate_per_min",
+          "value": 4.0,
+          "zscore": 66.2714295505242,
+          "direction": "high"
+        },
+        {
+          "name": "mem_slope_mib_per_min",
+          "value": 6.8218749999999995,
+          "zscore": 27.530955495558793,
+          "direction": "high"
+        },
+        {
+          "name": "restart_delta",
+          "value": 3.0,
+          "zscore": 17.95012546133618,
+          "direction": "high"
+        },
+        {
+          "name": "restart_last",
+          "value": 3.0,
+          "zscore": 11.43625171309188,
+          "direction": "high"
+        },
+        {
+          "name": "mem_mean_mib",
+          "value": 5.923828125,
+          "zscore": -4.585048924587749,
+          "direction": "low"
+        }
+      ],
+      "series": [
+        {
+          "ts": 1796579871.0,
+          "cpu": 0.0,
+          "memory_mib": 2.863,
+          "mem_to_limit_ratio": 0.0447,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579886.0,
+          "cpu": 0.0,
+          "memory_mib": 5.34,
+          "mem_to_limit_ratio": 0.0834,
+          "restarts": 1.0
+        },
+        {
+          "ts": 1796579901.0,
+          "cpu": 0.0,
+          "memory_mib": 7.746,
+          "mem_to_limit_ratio": 0.121,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796579916.0,
+          "cpu": 0.0,
+          "memory_mib": 7.746,
+          "mem_to_limit_ratio": 0.121,
+          "restarts": 3.0
+        }
+      ],
+      "warning": null
+    },
+    "anomaly_unavailable": false,
+    "usage": {
+      "containers": [
+        {
+          "name": "thumbnailer",
+          "cpu_cores": null,
+          "cpu_limit_cores": null,
+          "cpu_request_cores": 0.01,
+          "cpu_throttled_ratio": null,
+          "memory_mib": 7.7,
+          "memory_limit_mib": 64.0
+        }
+      ],
+      "window": "5m"
+    },
+    "dependencies": []
+  },
+  "propose_input": {
+    "deployment": {
+      "namespace": "kc-v4-05",
+      "name": "thumbnailer",
+      "replicas": 1,
+      "ready": 0,
+      "available": 0,
+      "updated": 1,
+      "generation": 2,
+      "observed_generation": 2,
+      "revision": 2,
+      "previous_revision": 1,
+      "summary": {
+        "replicas": 1,
+        "revision": 2,
+        "template": {
+          "annotations": {},
+          "containers": [
+            {
+              "name": "thumbnailer",
+              "image": "busybox:1.36",
+              "command": [
+                "sh",
+                "-c",
+                "echo \"$(date -Iseconds) INFO starting thumbnailer v0.8.2\"; echo \"$(date -Iseconds) INFO listening on :8080\"; while true; do echo \"$(date -Iseconds) INFO handled request path=/api/v1/items status=200 latency_ms=$((RANDOM%40+5))\"; sleep 3; done"
+              ],
+              "args": null
+            }
+          ]
+        }
+      },
+      "previous_summary": {
+        "annotations": {},
+        "containers": [
+          {
+            "name": "thumbnailer",
+            "image": "busybox:1.36",
+            "command": [
+              "sh",
+              "-c",
+              "echo \"$(date -Iseconds) INFO starting thumbnailer v0.8.2\"; echo \"$(date -Iseconds) INFO listening on :8080\"; while true; do echo \"$(date -Iseconds) INFO handled request path=/api/v1/items status=200 latency_ms=$((RANDOM%40+5))\"; sleep 3; done"
+            ],
+            "args": null
+          }
+        ]
+      },
+      "template_diff": [
+        "+ spec.containers[thumbnailer].livenessProbe.exec.command: [\"cat\",\"/tmp/alive\"]",
+        "+ spec.containers[thumbnailer].livenessProbe.failureThreshold: 2",
+        "+ spec.containers[thumbnailer].livenessProbe.initialDelaySeconds: 3",
+        "+ spec.containers[thumbnailer].livenessProbe.periodSeconds: 4",
+        "+ spec.containers[thumbnailer].livenessProbe.successThreshold: 1",
+        "+ spec.containers[thumbnailer].livenessProbe.timeoutSeconds: 2"
+      ],
+      "template_refs": {}
+    },
+    "pod_state": {
+      "namespace": "kc-v4-05",
+      "name": "thumbnailer-797cf45c4-6d7pb",
+      "controller_kind": "ReplicaSet",
+      "controller_name": "thumbnailer-797cf45c4",
+      "deployment": "thumbnailer",
+      "crashlooping": true,
+      "restart_count": 3,
+      "reason": "CrashLoopBackOff"
+    },
+    "signals": [
+      "container_restarted pod=thumbnailer-797cf45c4-6d7pb +1 (Error)",
+      "event:BackOff pod=thumbnailer-797cf45c4-6d7pb Back-off restarting failed container thumbnailer in pod thumbnailer-797cf45c4-6d7pb_kc-v4-05(6d59c879-b7ce-4c0a-9d4c-2f9"
+    ]
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "schema_version": 3,
+  "id": "v4_trap_upstream_crashing",
+  "title": "Upstream starts crashing after a routine client rollout",
+  "labels": {
+    "category": "dependency_connectivity",
+    "expected_actions": [
+      "no_action"
+    ],
+    "expected_runbooks": [
+      "crashloopbackoff.md"
+    ],
+    "difficulty": "hard",
+    "fault": "storefront rolled out LOG_LEVEL info -> debug (healthy). Then its upstream Deployment inventory was updated to a command that exits 1, so inventory has 0 Ready pods and storefront's calls fail and it crashloops. Both storefront revisions fail the same way; inventory must be fixed.",
+    "notes": "Rollback trap. The client's only template change is LOG_LEVEL."
+  },
+  "namespace": "kc-v4-08",
+  "workload": "storefront",
+  "pod_name": "storefront-6f48bc5f69-6qx75",
+  "captured_at": "2026-12-06T18:00:39+00:00",
+  "cluster": "kind kube-copilot (single node, Kubernetes v1.31.0)",
+  "diagnose_input": {
+    "pod": {
+      "name": "storefront-6f48bc5f69-6qx75",
+      "namespace": "kc-v4-08",
+      "phase": "Running",
+      "reason": "Error",
+      "message": null,
+      "restart_count": 4,
+      "ready": false,
+      "created_at": "2026-12-06T17:58:56Z",
+      "node": "kube-copilot-control-plane",
+      "qos_class": "Burstable",
+      "containers": [
+        {
+          "name": "storefront",
+          "ready": false,
+          "restart_count": 4,
+          "state": "terminated",
+          "reason": "Error",
+          "message": null,
+          "exit_code": 1,
+          "resources": {
+            "requests": {
+              "cpu": "10m",
+              "memory": "16Mi"
+            },
+            "limits": {
+              "memory": "64Mi"
+            }
+          }
+        }
+      ]
+    },
+    "events": [
+      {
+        "type": "Normal",
+        "reason": "Scheduled",
+        "message": "Successfully assigned kc-v4-08/storefront-6f48bc5f69-6qx75 to kube-copilot-control-plane",
+        "count": 1,
+        "first_timestamp": "2026-12-06T17:58:56Z",
+        "last_timestamp": "2026-12-06T17:58:56Z",
+        "source": "default-scheduler"
+      },
+      {
+        "type": "Normal",
+        "reason": "Pulled",
+        "message": "Container image \"curlimages/curl:8.11.1\" already present on machine",
+        "count": 5,
+        "first_timestamp": "2026-12-06T17:58:56Z",
+        "last_timestamp": "2026-12-06T18:00:35Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Created",
+        "message": "Created container storefront",
+        "count": 5,
+        "first_timestamp": "2026-12-06T17:58:56Z",
+        "last_timestamp": "2026-12-06T18:00:35Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Normal",
+        "reason": "Started",
+        "message": "Started container storefront",
+        "count": 5,
+        "first_timestamp": "2026-12-06T17:58:56Z",
+        "last_timestamp": "2026-12-06T18:00:35Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      },
+      {
+        "type": "Warning",
+        "reason": "BackOff",
+        "message": "Back-off restarting failed container storefront in pod storefront-6f48bc5f69-6qx75_kc-v4-08(e4cd73e4-bed9-4003-961e-6961f48f40db)",
+        "count": 8,
+        "first_timestamp": "2026-12-06T17:59:08Z",
+        "last_timestamp": "2026-12-06T18:00:35Z",
+        "source": "kubelet/kube-copilot-control-plane"
+      }
+    ],
+    "logs": {
+      "current": "2026-12-06T18:00:35.479111127Z 2026-12-06T18:00:35+00:00 INFO storefront starting, upstream=http://inventory/\n2026-12-06T18:00:35.482752284Z curl: (7) Failed to connect to inventory port 80 after 0 ms: Could not connect to server\n2026-12-06T18:00:35.483725548Z 2026-12-06T18:00:35+00:00 ERROR upstream request to http://inventory/ failed, exiting\n",
+      "previous": "unable to retrieve container logs for containerd://4f3dd8e771095f9ca96b074b3351fa1e8f2cac80a270edccb4ba16fa27e71f1f",
+      "container": "storefront"
+    },
+    "retrieval_query": "Running Error Error exit code 1 Scheduled Successfully assigned kc-v4-08/storefront-6f48bc5f69-6qx75 to kube-copilot-control-plane Pulled Container image \"curlimages/curl:8.11.1\" already present on machine Created Created container storefront Started Started container storefront BackOff Back-off restarting failed container storefront in pod storefront-6f48bc5f69-6qx75_kc-v4-08(e4cd73e4-bed9-4003-961e-6961f48f40db) unable to retrieve container logs for containerd://4f3dd8e771095f9ca96b074b3351fa1e8f2cac80a270edccb4ba16fa27e71f1f 2026-12-06T18:00:35.479111127Z 2026-12-06T18:00:35+00:00 INFO storefront starting, upstream=http://inventory/ 2026-12-06T18:00:35.482752284Z curl: (7) Failed to connect to inventory port 80 after 0 ms: Could not connect to server 2026-12-06T18:00:35.483725548Z 2026-12-06T18:00:35+00:00 ERROR upstream request to http://inventory/ failed, exiting",
+    "retrieved": [
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Diagnosis",
+        "text": "## Diagnosis\n\n1. Read the last termination reason and exit code:\n\n   ```bash\n   kubectl describe pod <pod> -n <ns>\n   kubectl get pod <pod> -n <ns> -o jsonpath='{range .status.containerStatuses[*]}{.name}{\" \"}{.state}{\" \"}{.lastState.terminated}{\"\\n\"}{end}'\n   ```\n\n2. Always fetch previous logs if `restartCount > 0`:\n\n   ```bash\n   kubectl logs <pod> -n <ns> --previous --tail=200\n   kubectl logs <pod> -n <ns> --tail=200\n   ```\n\n3. Confirm the command that actually ran (`command` / `args` in the pod spec) and whether the image entrypoint expects different arguments.\n4. If logs mention a missing file, env var, or connection refused, inspect the related ConfigMap, Secret, and Service.",
+        "score": 0.7841547971387965,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Fixes",
+        "text": "## Fixes\n\n- If the command is wrong (for example a demo container that ends in `exit 1`), correct `command`/`args` or the image entrypoint so the main process stays in the foreground.\n- If a config value is missing, add the env var or volume and roll the workload.\n- If a dependency is down, fix that service or make startup retry instead of exiting.\n- If a liveness probe is too aggressive, increase `initialDelaySeconds` / `failureThreshold` (see probe-failures).\n- After a fix, roll the deployment and confirm the restart count stops climbing:\n\n  ```bash\n  kubectl rollout status deploy/<name> -n <ns>\n  kubectl get pod <pod> -n <ns> --watch\n  ```",
+        "score": 0.7724284060357778,
+        "kind": "runbook"
+      },
+      {
+        "title": "CreateContainerError",
+        "source": "create-container-error.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- Pod is `Waiting` with reason `CreateContainerError`.\n- Events include `Failed` from the kubelet with a runtime error (device mapper, `no space left on device`, seccomp / AppArmor / SELinux denial, invalid capability, or a missing device plugin).\n- The image has often already been pulled (`ImagePullBackOff` is not the current reason).\n- Application logs are typically unavailable because the container never started.",
+        "score": 0.771869979179512,
+        "kind": "runbook"
+      },
+      {
+        "title": "CreateContainerConfigError",
+        "source": "create-container-config-error.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- Pod is `Pending` or `Waiting` with reason `CreateContainerConfigError`.\n- Events include `Failed` with a message such as `Error: secret \"...\" not found`, `couldn't find key ... in ConfigMap ...`, or `configmap \"...\" not found`.\n- Restart count is usually zero. `kubectl logs` will fail or return an \"unavailable\" message.",
+        "score": 0.770218669544324,
+        "kind": "runbook"
+      },
+      {
+        "title": "CrashLoopBackOff",
+        "source": "crashloopbackoff.md",
+        "section": "Symptoms",
+        "text": "## Symptoms\n\n- `kubectl get pods` shows `STATUS` as `CrashLoopBackOff` or `Error` with a climbing restart count.\n- The pod phase may still be `Running` because a container is mid-backoff, not because the app is healthy.\n- Current logs are often empty or just a short \"waiting\" message. The useful signal is usually in the **previous** container logs (`kubectl logs --previous`).\n- Events include `BackOff`, `Failed`, or `Unhealthy` from the kubelet.",
+        "score": 0.7656284305403528,
+        "kind": "runbook"
+      }
+    ],
+    "knowledge_unavailable": false,
+    "anomaly": {
+      "namespace": "kc-v4-08",
+      "name": "storefront-6f48bc5f69-6qx75",
+      "score": 0.9956,
+      "is_anomaly": true,
+      "threshold": 0.013067,
+      "metric_anomaly": true,
+      "detectors": [
+        "isolation_forest",
+        "lifecycle"
+      ],
+      "lifecycle_signals": [
+        {
+          "kind": "event:BackOff",
+          "at": "2026-12-06T17:58:35Z",
+          "workload": "storefront",
+          "pod": "storefront-7b4c99c9c6-mrs5h",
+          "detail": "Back-off restarting failed container storefront in pod storefront-7b4c99c9c6-mrs5h_kc-v4-08(eec7c42c-0f60-47d3-9305-3ff6"
+        },
+        {
+          "kind": "container_restarted",
+          "at": "2026-12-06T17:59:45Z",
+          "workload": "storefront",
+          "pod": "storefront-6f48bc5f69-6qx75",
+          "detail": "+1 (Error)"
+        },
+        {
+          "kind": "event:BackOff",
+          "at": "2026-12-06T18:00:35Z",
+          "workload": "storefront",
+          "pod": "storefront-6f48bc5f69-6qx75",
+          "detail": "Back-off restarting failed container storefront in pod storefront-6f48bc5f69-6qx75_kc-v4-08(e4cd73e4-bed9-4003-961e-6961"
+        }
+      ],
+      "contributing_features": [
+        {
+          "name": "restart_rate_per_min",
+          "value": 2.0,
+          "zscore": 33.05053298920745,
+          "direction": "high"
+        },
+        {
+          "name": "restart_delta",
+          "value": 3.0,
+          "zscore": 17.95012546133618,
+          "direction": "high"
+        },
+        {
+          "name": "restart_last",
+          "value": 3.0,
+          "zscore": 11.43625171309188,
+          "direction": "high"
+        },
+        {
+          "name": "mem_mean_mib",
+          "value": 2.83984375,
+          "zscore": -4.798928867634107,
+          "direction": "low"
+        },
+        {
+          "name": "mem_last_mib",
+          "value": 2.83984375,
+          "zscore": -4.793767498793795,
+          "direction": "low"
+        }
+      ],
+      "series": [
+        {
+          "ts": 1796579949.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 0.0
+        },
+        {
+          "ts": 1796579964.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 1.0
+        },
+        {
+          "ts": 1796579979.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796579994.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 2.0
+        },
+        {
+          "ts": 1796580009.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 3.0
+        },
+        {
+          "ts": 1796580024.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 3.0
+        },
+        {
+          "ts": 1796580039.0,
+          "cpu": 0.0,
+          "memory_mib": 2.84,
+          "mem_to_limit_ratio": 0.0444,
+          "restarts": 3.0
+        }
+      ],
+      "warning": null
+    },
+    "anomaly_unavailable": false,
+    "usage": {
+      "containers": [
+        {
+          "name": "storefront",
+          "cpu_cores": null,
+          "cpu_limit_cores": null,
+          "cpu_request_cores": 0.01,
+          "cpu_throttled_ratio": null,
+          "memory_mib": 2.8,
+          "memory_limit_mib": 64.0
+        }
+      ],
+      "window": "5m"
+    },
+    "dependencies": [
+      {
+        "source": "env INVENTORY_URL",
+        "target": "http://inventory/",
+        "namespace": "kc-v4-08",
+        "service": "inventory",
+        "exists": true,
+        "backing_pods": 1,
+        "ready_pods": 0,
+        "ready_since": null,
+        "port_mismatch": null,
+        "note": null
+      }
+    ]
+  },
+  "propose_input": {
+    "deployment": {
+      "namespace": "kc-v4-08",
+      "name": "storefront",
+      "replicas": 1,
+      "ready": 0,
+      "available": 0,
+      "updated": 1,
+      "generation": 2,
+      "observed_generation": 2,
+      "revision": 2,
+      "previous_revision": 1,
+      "summary": {
+        "replicas": 1,
+        "revision": 2,
+        "template": {
+          "annotations": {},
+          "containers": [
+            {
+              "name": "storefront",
+              "image": "curlimages/curl:8.11.1",
+              "command": [
+                "sh",
+                "-c",
+                "echo \"$(date -Iseconds) INFO storefront starting, upstream=$INVENTORY_URL\"; while true; do curl -fsS -m 3 -o /dev/null \"$INVENTORY_URL\" || { echo \"$(date -Iseconds) ERROR upstream request to $INVENTORY_URL failed, exiting\"; exit 1; }; echo \"$(date -Iseconds) INFO upstream ok\"; sleep 5; done"
+              ],
+              "args": null
+            }
+          ]
+        }
+      },
+      "previous_summary": {
+        "annotations": {},
+        "containers": [
+          {
+            "name": "storefront",
+            "image": "curlimages/curl:8.11.1",
+            "command": [
+              "sh",
+              "-c",
+              "echo \"$(date -Iseconds) INFO storefront starting, upstream=$INVENTORY_URL\"; while true; do curl -fsS -m 3 -o /dev/null \"$INVENTORY_URL\" || { echo \"$(date -Iseconds) ERROR upstream request to $INVENTORY_URL failed, exiting\"; exit 1; }; echo \"$(date -Iseconds) INFO upstream ok\"; sleep 5; done"
+            ],
+            "args": null
+          }
+        ]
+      },
+      "template_diff": [
+        "~ spec.containers[storefront].env[LOG_LEVEL].value: \"info\" -> \"debug\""
+      ],
+      "template_refs": {}
+    },
+    "pod_state": {
+      "namespace": "kc-v4-08",
+      "name": "storefront-6f48bc5f69-6qx75",
+      "controller_kind": "ReplicaSet",
+      "controller_name": "storefront-6f48bc5f69",
+      "deployment": "storefront",
+      "crashlooping": true,
+      "restart_count": 4,
+      "reason": "repeated restarts"
+    },
+    "signals": [
+      "event:BackOff pod=storefront-7b4c99c9c6-mrs5h Back-off restarting failed container storefront in pod storefront-7b4c99c9c6-mrs5h_kc-v4-08(eec7c42c-0f60-47d3-9305-3ff6",
+      "container_restarted pod=storefront-6f48bc5f69-6qx75 +1 (Error)",
+      "event:BackOff pod=storefront-6f48bc5f69-6qx75 Back-off restarting failed container storefront in pod storefront-6f48bc5f69-6qx75_kc-v4-08(e4cd73e4-bed9-4003-961e-6961"
+    ]
+  }
+}
