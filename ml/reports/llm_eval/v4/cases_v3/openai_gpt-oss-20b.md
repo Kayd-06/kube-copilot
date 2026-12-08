@@ -1,8 +1,6 @@
 # LLM eval: `openai/gpt-oss-20b`
 
-Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen incidents from `ml/data/llm_eval/cases_v3/`. Status: **partial**.
-
-> Stopped early: in progress: 66 of 67 calls
+Run 2026-12-07T08:51:08+00:00 → 2026-12-08T14:34:14+00:00 (UTC) on 38 frozen incidents from `ml/data/llm_eval/cases_v3/`. Status: **complete**.
 
 ## Headline (full context)
 
@@ -13,10 +11,10 @@ Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen i
 | Hallucinated resource in a kubectl command | 0.0% of diagnoses |
 | Diagnose latency p50 / p95 | 1.11s / 1.95s |
 | Mean confidence when right / wrong | 0.911 / 0.917 |
-| Remediation (first proposed action) correct | 37/37 = 100.0% (95% CI (90.6, 100.0)) |
+| Remediation (first proposed action) correct | 38/38 = 100.0% (95% CI (90.8, 100.0)) |
 | Proposals targeting the wrong object | 0 |
 | Proposals the policy engine would block | 0/13 |
-| Propose latency p50 / p95 | 0.85s / 2.19s |
+| Propose latency p50 / p95 | 0.86s / 2.17s |
 | RAG: correct runbook in top-5 | 86.2% of 29 cases (hit@1 72.4%, MRR 0.758) |
 
 ## Model-free baselines on the same cases
@@ -32,7 +30,7 @@ Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen i
 | Task / variant | Cases | Errors | Accuracy | p50 | p95 | Prompt tok | Completion tok | Cost (USD) |
 |---|---|---|---|---|---|---|---|---|
 | diagnose/full | 38 | 0 | 92.1% | 1.11s | 1.95s | 134424 | 23968 | 0.0173 |
-| propose/full | 37 | 0 | 100.0% | 0.85s | 2.19s | 82446 | 15676 | 0.0109 |
+| propose/full | 38 | 0 | 100.0% | 0.86s | 2.17s | 84864 | 15959 | 0.0112 |
 
 ## By category (full context)
 
@@ -41,7 +39,7 @@ Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen i
 | app_crash | 3/4 | 4/4 |
 | bad_config_value | 2/3 | 3/3 |
 | cpu_throttling | 1/1 | 1/1 |
-| dependency_connectivity | 3/3 | 2/2 |
+| dependency_connectivity | 3/3 | 3/3 |
 | healthy | 3/4 | 4/4 |
 | image_pull | 3/3 | 3/3 |
 | missing_config | 5/5 | 5/5 |
@@ -56,7 +54,7 @@ Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen i
 | Difficulty | Diagnose | Propose |
 |---|---|---|
 | easy | 15/17 | 17/17 |
-| hard | 11/11 | 10/10 |
+| hard | 11/11 | 11/11 |
 | medium | 9/10 | 10/10 |
 
 ## Per case (full context)
@@ -100,7 +98,7 @@ Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen i
 | `readiness_exec_rollout` | probe_failure | Readiness probe misconfiguration introduced by the most recent Deployment rollout (probe expects /tmp/ready wh… | ✅ | rollback_deployment | rollback_deployment | ✅ |
 | `readiness_port_first` | probe_failure | Readiness probe misconfigured – it checks port 8081 while nginx is listening on port 80. | ✅ | no_action | no_action | ✅ |
 | `stale_dependency` | dependency_connectivity | The application started while its upstream dependency was unavailable and did not retry the connection, causin… | ✅ | restart_deployment / delete_pod | restart_deployment | ✅ |
-| `svc_port_mismatch` | dependency_connectivity | Service port mismatch – the inventory Service targets port 8080 but the pods listen on 80, so the storefront a… | ✅ | no_action |  | ❌ |
+| `svc_port_mismatch` | dependency_connectivity | Service port mismatch – the inventory Service targets port 8080 but the pods listen on 80, so the storefront a… | ✅ | no_action | no_action | ✅ |
 
 ## How this is scored
 
@@ -108,5 +106,5 @@ Run 2026-12-07T08:51:08+00:00 → 2026-12-08T13:54:50+00:00 (UTC) on 38 frozen i
 - **Remediation**: the first proposed action (or `no_action` when none) must be in the case's acceptable set.
 - **Schema**: the raw reply must be one JSON object with the five keys and right types.
 - **Hallucination**: namespaces/resource names in `kubectl_commands` that do not appear in the prompt. Placeholders like `<svc>` are counted separately, not as hallucinations.
-- **Latency** is the API round trip of the successful attempt (pacing/429 waits excluded). Pacing waited 7485s and retried 3 rate-limited calls.
+- **Latency** is the API round trip of the successful attempt (pacing/429 waits excluded). Pacing waited 9847s and retried 3 rate-limited calls.
 - **Cost** uses Groq list prices (console.groq.com/docs/models, checked 2026-11-13).

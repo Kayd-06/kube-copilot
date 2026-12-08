@@ -1,10 +1,10 @@
 {
   "model": "openai/gpt-oss-20b",
   "base_url": "https://api.groq.com/openai/v1",
-  "status": "partial",
-  "stopped_reason": "in progress: 66 of 67 calls",
+  "status": "complete",
+  "stopped_reason": null,
   "started_at": "2026-12-07T08:51:08+00:00",
-  "finished_at": "2026-12-08T13:54:50+00:00",
+  "finished_at": "2026-12-08T14:34:14+00:00",
   "variants": [
     "full"
   ],
@@ -61,9 +61,9 @@
   },
   "pacing": {
     "tpm": 7000,
-    "waited_s": 7485,
+    "waited_s": 9847,
     "retries": 3,
-    "daily_quota_waited_s": 5021
+    "daily_quota_waited_s": 7322
   },
   "fixtures_dir": "ml/data/llm_eval/cases_v3",
   "runs": [
@@ -96,23 +96,23 @@
       "mean_confidence_wrong": 0.917
     },
     "propose/full": {
-      "cases": 37,
+      "cases": 38,
       "errors": 0,
-      "latency_p50_s": 0.85,
-      "latency_p95_s": 2.19,
-      "prompt_tokens": 82446,
-      "completion_tokens": 15676,
-      "cost_usd": 0.0109,
-      "remediation_correct": 37,
+      "latency_p50_s": 0.86,
+      "latency_p95_s": 2.17,
+      "prompt_tokens": 84864,
+      "completion_tokens": 15959,
+      "cost_usd": 0.0112,
+      "remediation_correct": 38,
       "remediation_accuracy": 100.0,
       "remediation_accuracy_ci95": [
-        90.6,
+        90.8,
         100.0
       ],
       "target_errors": 0,
       "policy_blocked_proposals": 0,
       "proposals": 13,
-      "no_action_rate": 64.9
+      "no_action_rate": 65.8
     },
     "ablations": {},
     "by_category": {
@@ -137,8 +137,8 @@
       "dependency_connectivity": {
         "diagnose_n": 3,
         "diagnose_ok": 3,
-        "propose_n": 2,
-        "propose_ok": 2
+        "propose_n": 3,
+        "propose_ok": 3
       },
       "healthy": {
         "diagnose_n": 4,
@@ -199,8 +199,8 @@
       "hard": {
         "diagnose_n": 11,
         "diagnose_ok": 11,
-        "propose_n": 10,
-        "propose_ok": 10
+        "propose_n": 11,
+        "propose_ok": 11
       },
       "medium": {
         "diagnose_n": 10,
@@ -2901,6 +2901,25 @@
         "placeholders": [],
         "hallucinated": false
       }
+    },
+    {
+      "case": "svc_port_mismatch",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.881,
+      "prompt_tokens": 2418,
+      "completion_tokens": 283,
+      "proposals": [],
+      "note": "The inventory Service has a port mismatch (Service port 80 -> targetPort 8080, but pods expose containerPort 80), causing the storefront pod to fail to connect. This is a dependency issue, not a deployment rollout problem. The deployment cannot be fixed by rollback or restart; the Service definition must be corrected.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
     }
   ]
 }

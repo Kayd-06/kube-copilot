@@ -486,8 +486,8 @@ this PR, one run each:
   (Diagnose only), and restarts a pod that already recovered from a container
   kill.
 - The held-out v3 re-run is complete, and all three PR #34 regressions are
-  fixed. The original-38 re-run is complete for 120b and pending for 20b
-  (75/76 calls). Details: `ml/reports/llm_eval/v4/README.md`.
+  fixed. The original-38 re-run is complete for both
+  models. Details: `ml/reports/llm_eval/v4/README.md`.
 
 **Original 38, re-run** (the prompts were changed after seeing failures on
 this set, so these are optimistic):

@@ -119,12 +119,12 @@ Minor: 20b misquotes the CPU limit on `ho_cpu_limit_rollout` (10m; it was
 is right. Both models still describe the registry failure as a DNS failure
 (no registry egress on the box's kind node), same convention as before.
 
-## Original 38: 120b complete, 20b PENDING (75/76 calls)
+## Original 38: COMPLETE
 
 | | 120b before | 120b after | 20b before | 20b after |
 |---|---|---|---|---|
 | Root cause, hand-checked | 30/30 covered (30 of 38 ran) | **38/38** | 38/38 | 36/38 |
-| Remediation acceptable | n/a (no proposer calls ran) | 37/38 | 37/38 | 37/37 so far |
+| Remediation acceptable | n/a (no proposer calls ran) | 37/38 | 37/38 | **38/38** |
 | Rollouts where rollback is right (11) | n/a | 11/11 | 10/11 | 11/11 |
 | Traps: acceptable action, `no_action` (4) | n/a | 4/4 | 4/4 | 4/4 |
 | Traps: rollback avoided (4) | n/a | 4/4 | 4/4 | 4/4 |
@@ -138,10 +138,8 @@ the completed PR #34 20b run, all right, so 20b before is 38/38 hand-checked).
 - **gpt-oss-120b before is partial**: the PR #34 120b run stopped in Diagnose
   after 30 of 76 calls, so it has no proposer numbers and 8 diagnoses are
   missing. Its 30/30 is on the cases it covered.
-- **gpt-oss-20b after is pending**: 75 of 76 calls are saved (38 diagnoses and
-  37 proposals). The last call, `propose svc_port_mismatch`, is waiting for
-  Groq's daily quota. Its diagnosis is right. So the "37/37 so far" could end
-  as 38/38 or 37/38.
+- **gpt-oss-20b after is complete** (76/76 calls). Its last call,
+  `propose svc_port_mismatch`, was `no_action` (right).
 - **120b after**: root cause 38/38. The one remediation miss is
   `init_migration_first`: `delete_pod` where `no_action` is expected (a fresh
   pod hits the same failing migration).

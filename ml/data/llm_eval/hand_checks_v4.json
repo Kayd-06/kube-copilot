@@ -254,7 +254,7 @@
   },
   "svc_port_mismatch": {
    "correct": true,
-   "note": "Service targetPort 8080 vs inventory pods on 80 -> right. (Its propose call had not finished at the interim commit.)"
+   "note": "Service targetPort 8080 vs inventory pods on 80 -> right."
   }
  }
 }

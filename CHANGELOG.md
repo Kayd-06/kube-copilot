@@ -21,7 +21,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
   - **gpt-oss-20b:** root cause 10/12 → 10/12, remediation 10/12 → 11/12, rollbacks needed 5/7 → 7/7.
   - Rollback avoided on 5/5 traps by both models and both code versions. The "roll back whenever a previous revision exists" baseline scores 8/12.
   - New issues: 20b now blames the rollout for a Secret edited afterwards (Diagnose only; the proposer still declined) and restarts a pod that recovered from a container kill.
-- Held-out v3 re-run is complete. All three PR #34 regressions are fixed (`ho_secret_volume_rollout` 120b and `ho_img_quay_rollout` 20b now roll back; `ho_pod_kill_two` 120b no longer blames a rollout). Root cause, hand-checked, PR #34 → this PR: 120b 16/17 → 17/17, 20b 17/17 → 16/17 (new miss: `ho_trap_node_cordoned`, borderline). Remediation 16/17 → 17/17 for both. The original-38 re-run is complete for 120b (root cause 38/38; remediation 37/38) and pending for 20b (75/76 calls). Three 120b calls first errored and were retried with `--resume`; see the v4 report.
+- Held-out v3 re-run is complete. All three PR #34 regressions are fixed (`ho_secret_volume_rollout` 120b and `ho_img_quay_rollout` 20b now roll back; `ho_pod_kill_two` 120b no longer blames a rollout). Root cause, hand-checked, PR #34 → this PR: 120b 16/17 → 17/17, 20b 17/17 → 16/17 (new miss: `ho_trap_node_cordoned`, borderline). Remediation 16/17 → 17/17 for both. The original-38 re-run is complete for 120b (root cause 38/38; remediation 37/38) and complete for 20b (root cause 36/38, with two new Diagnose misses; remediation 38/38). Three 120b calls first errored and were retried with `--resume`; see the v4 report.
 
 ### Fixed (from the LLM eval, PR #34)
 
