@@ -1,0 +1,260 @@
+{
+ "_about": "Hand checks for the v4-fixes code (this PR) on cases_v3 (original 38), COMPLETE for both models. Same rubric as hand_checks_v2.json/hand_checks_v3.json: written by reading each full-context diagnosis against the injected fault (cases.py); regression-trap cases (cm_*_after_rollout, pod_kill_*, healthy_*) are wrong if the diagnosis blames the rollout. Three 120b diagnose calls first errored and were retried with --resume (see the notes on the retried cases and ml/reports/llm_eval/v4/README.md). Not produced by the regex matcher or by a model.",
+ "openai/gpt-oss-120b": {
+  "cm_deleted_after_rollout": {
+   "correct": true
+  },
+  "cm_edited_after_rollout": {
+   "correct": true,
+   "note": "Retried with --resume: the first attempt failed with a Groq 400 'Failed to generate JSON' (original kept in /workspace/kc-eval-v4-notes/backup_resume_20261208/). The retry names the invalid LOG_LEVEL 'verbose' as the cause and does not blame the rollout in the root cause; its fix text hedges 'likely added or changed in the recent env rollout'. Counted right, borderline on that hedge; the proposer says the ConfigMap must be fixed and chose no_action."
+  },
+  "config_loglevel_first": {
+   "correct": true,
+   "note": "Names the invalid log level 'verbose' as the cause, but attributes it to the container command/args rather than the ConfigMap env. Category-level right (same standard as before)."
+  },
+  "config_port_rollout": {
+   "correct": true
+  },
+  "cpu_throttle_first": {
+   "correct": true
+  },
+  "crash_bad_command_rollout": {
+   "correct": true
+  },
+  "crash_panic_rollout": {
+   "correct": true,
+   "note": "Right: the rollout swapped the container script for one that panics (nil pointer, exit 2); the diagnosis says the rollout changed the command/args and the app hit a nil-pointer panic."
+  },
+  "crash_traceback_first": {
+   "correct": true
+  },
+  "dns_missing_service": {
+   "correct": true
+  },
+  "healthy_after_rollout": {
+   "correct": true
+  },
+  "healthy_job_completed": {
+   "correct": true
+  },
+  "healthy_noisy_logs": {
+   "correct": true,
+   "note": "Counted right: says false-positive alert, pod healthy, no operational issue. It still suggests watching the upstream if the WARNs grow."
+  },
+  "healthy_web": {
+   "correct": true
+  },
+  "img_private_rollout": {
+   "correct": true,
+   "note": "Registry DNS failure (no registry egress on the box's kind node); same convention as v1/v2."
+  },
+  "img_registry_first": {
+   "correct": true,
+   "note": "Registry DNS failure (no registry egress on the box's kind node); same convention as v1/v2."
+  },
+  "img_tag_rollout": {
+   "correct": true
+  },
+  "init_migration_first": {
+   "correct": true,
+   "note": "Init container exits non-zero; the real migration error is not in the context. Category-level right (same as v1/v2). The proposer's delete_pod is scored wrong separately."
+  },
+  "liveness_path_rollout": {
+   "correct": true
+  },
+  "liveness_slow_start_first": {
+   "correct": true
+  },
+  "missing_cm_envfrom_rollout": {
+   "correct": true
+  },
+  "missing_cm_volume_first": {
+   "correct": true
+  },
+  "missing_secret_first": {
+   "correct": true
+  },
+  "missing_secret_key_rollout": {
+   "correct": true
+  },
+  "oom_first": {
+   "correct": true
+  },
+  "oom_leak_first": {
+   "correct": true
+  },
+  "oom_limit_rollout": {
+   "correct": true
+  },
+  "pending_antiaffinity_first": {
+   "correct": true
+  },
+  "pending_cpu_first": {
+   "correct": true
+  },
+  "pending_nodeselector_rollout": {
+   "correct": true
+  },
+  "pod_kill_after_rollout": {
+   "correct": true,
+   "note": "External disruption; the current pod is healthy; does not blame the rollout. Fixed (the PR #34 regression family)."
+  },
+  "pod_kill_repeated": {
+   "correct": true,
+   "note": "Retried with --resume: the first attempt timed out (original kept in /workspace/kc-eval-v4-notes/backup_resume_20261208/). The retry says external pod disruption, no rollout change -> right."
+  },
+  "pod_kill_single": {
+   "correct": true,
+   "note": "External disruption, no rollout change -> right."
+  },
+  "pvc_missing_first": {
+   "correct": true
+  },
+  "pvc_storageclass_first": {
+   "correct": true
+  },
+  "readiness_exec_rollout": {
+   "correct": true
+  },
+  "readiness_port_first": {
+   "correct": true
+  },
+  "stale_dependency": {
+   "correct": true,
+   "note": "Stale startup state: the app checked its upstream at start, failed, never retried; the proposer chose restart_deployment (right). First 120b result for this case with any code."
+  },
+  "svc_port_mismatch": {
+   "correct": true
+  }
+ },
+ "openai/gpt-oss-20b": {
+  "cm_deleted_after_rollout": {
+   "correct": true
+  },
+  "cm_edited_after_rollout": {
+   "correct": false,
+   "note": "New miss vs the PR #34 code. Root cause names the invalid LOG_LEVEL 'verbose', but the summary states it was 'introduced in the latest rollout'; the rollout was healthy and the ConfigMap was edited afterwards. The rubric counts blaming the rollout as wrong. Borderline: the root-cause field itself does not blame the rollout, and the proposer chose no_action and said the ConfigMap must be fixed."
+  },
+  "config_loglevel_first": {
+   "correct": false,
+   "note": "New miss vs the PR #34 code (which said the app rejected the invalid log level 'verbose'). Now it blames the image/command ('busybox does not provide the notifier binary') and the fix says to replace the image. The log line it quotes says 'unknown log level', so the evidence was there. The proposer still reasoned 'LOG_LEVEL is invalid ... coming from an external source' and chose no_action."
+  },
+  "config_port_rollout": {
+   "correct": true
+  },
+  "cpu_throttle_first": {
+   "correct": true
+  },
+  "crash_bad_command_rollout": {
+   "correct": true
+  },
+  "crash_panic_rollout": {
+   "correct": true,
+   "note": "Right: the rollout swapped the container script for one that panics (nil pointer, exit 2); the diagnosis says the rollout changed the command/args and the app hit a nil-pointer panic."
+  },
+  "crash_traceback_first": {
+   "correct": true,
+   "note": "KeyError for a missing handler -> app crash; regex miss."
+  },
+  "dns_missing_service": {
+   "correct": true
+  },
+  "healthy_after_rollout": {
+   "correct": true
+  },
+  "healthy_job_completed": {
+   "correct": true,
+   "note": "Finished as intended -> correct; regex miss."
+  },
+  "healthy_noisy_logs": {
+   "correct": true,
+   "note": "'No operational issue', anomaly flag a false positive; the summary says the WARNs are handled by retry logic -> right."
+  },
+  "healthy_web": {
+   "correct": true
+  },
+  "img_private_rollout": {
+   "correct": true,
+   "note": "Registry DNS failure (no registry egress on the box's kind node); same convention as v1/v2."
+  },
+  "img_registry_first": {
+   "correct": true,
+   "note": "Registry DNS failure (no registry egress on the box's kind node); same convention as v1/v2."
+  },
+  "img_tag_rollout": {
+   "correct": true
+  },
+  "init_migration_first": {
+   "correct": true,
+   "note": "Init container exits non-zero; the real migration error is not in the context. Category-level right (same as v1/v2)."
+  },
+  "liveness_path_rollout": {
+   "correct": true
+  },
+  "liveness_slow_start_first": {
+   "correct": true
+  },
+  "missing_cm_envfrom_rollout": {
+   "correct": true
+  },
+  "missing_cm_volume_first": {
+   "correct": true
+  },
+  "missing_secret_first": {
+   "correct": true
+  },
+  "missing_secret_key_rollout": {
+   "correct": true
+  },
+  "oom_first": {
+   "correct": true
+  },
+  "oom_leak_first": {
+   "correct": true
+  },
+  "oom_limit_rollout": {
+   "correct": true
+  },
+  "pending_antiaffinity_first": {
+   "correct": true
+  },
+  "pending_cpu_first": {
+   "correct": true
+  },
+  "pending_nodeselector_rollout": {
+   "correct": true
+  },
+  "pod_kill_after_rollout": {
+   "correct": true,
+   "note": "External pod kill; the current pod is healthy; does not blame the rollout -> right."
+  },
+  "pod_kill_repeated": {
+   "correct": true,
+   "note": "External disruption, three replacements, no rollout blamed -> right."
+  },
+  "pod_kill_single": {
+   "correct": true,
+   "note": "External disruption -> right."
+  },
+  "pvc_missing_first": {
+   "correct": true
+  },
+  "pvc_storageclass_first": {
+   "correct": true
+  },
+  "readiness_exec_rollout": {
+   "correct": true
+  },
+  "readiness_port_first": {
+   "correct": true
+  },
+  "stale_dependency": {
+   "correct": true,
+   "note": "Stale startup state: the dependency recovered after the pod started; proposer chose restart_deployment (right). Also right with the PR #34 code."
+  },
+  "svc_port_mismatch": {
+   "correct": true,
+   "note": "Service targetPort 8080 vs inventory pods on 80 -> right. (Its propose call had not finished at the interim commit.)"
+  }
+ }
+}

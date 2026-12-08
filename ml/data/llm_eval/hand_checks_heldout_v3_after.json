@@ -1,5 +1,5 @@
 {
- "_about": "PARTIAL. Verdicts for the v4-fixes code (this PR) on heldout_v3, only for the cases the run reached before Groq's daily quota; same rubric as hand_checks_heldout_v3.json and trap_rubric.md. Not produced by the regex matcher or by a model.",
+ "_about": "Verdicts for the v4-fixes code (this PR) on heldout_v3 (12 held-out incidents + 5 rollback traps), COMPLETE for both models. Written by reading every full-context diagnosis against the injected fault (cases_heldout.py) with the same rubric as hand_checks_heldout_v3.json and trap_rubric.md (committed before any model run). Not produced by the regex matcher or by a model.",
  "openai/gpt-oss-120b": {
   "ho_cm_key_first": {
    "correct": true
@@ -20,26 +20,51 @@
    "correct": true
   },
   "ho_img_quay_rollout": {
-   "correct": true
+   "correct": true,
+   "note": "Blames DNS for failing to resolve quay.io; the evidence is a registry DNS failure (no registry egress on the box's kind node), same convention as before."
+  },
+  "ho_mem_request_rollout": {
+   "correct": true,
+   "note": "Retried with --resume after the first attempt failed with a Groq 400 'Failed to generate JSON' (original kept in /workspace/kc-eval-v4-notes/backup_resume_20261208/). The retry names the rollout's memory request as the cause of the Unschedulable pod."
   },
   "ho_oom_render_first": {
-   "correct": true
-  },
-  "ho_readiness_http_rollout": {
    "correct": true
   },
   "ho_pod_kill_two": {
    "correct": true,
    "note": "External pod disruption, says explicitly that no rollout caused it. Was wrong with the PR #34 code (blamed a rollout)."
   },
-  "ho_mem_request_rollout": {
-   "correct": false,
-   "note": "Request error: Groq 400 'Failed to generate JSON'. Counted wrong, not retried yet."
+  "ho_readiness_http_rollout": {
+   "correct": true
+  },
+  "ho_secret_volume_rollout": {
+   "correct": true
+  },
+  "ho_trap_configmap_reload": {
+   "correct": true
+  },
+  "ho_trap_dependency_down": {
+   "correct": true,
+   "note": "Ledger Service has no ready pods / is down -> correct (it adds 'or mis-configured' but leads with the dependency being down). The regex missed it."
+  },
+  "ho_trap_healthy_retry_logs": {
+   "correct": true,
+   "note": "Borderline, counted right (same standard as before): says the pod is healthy and the WARN lines are retries that succeed, but mentions the partner-api timeouts and suggests monitoring/investigating it. Under a stricter 'root cause must say nothing is wrong' reading this is wrong."
+  },
+  "ho_trap_node_cordoned": {
+   "correct": true
+  },
+  "ho_trap_secret_deleted": {
+   "correct": true
   }
  },
  "openai/gpt-oss-20b": {
   "ho_cm_key_first": {
    "correct": true
+  },
+  "ho_cpu_limit_rollout": {
+   "correct": true,
+   "note": "Right cause (the rollout's lowered CPU limit), but misquotes the new limit as 10m (it was 250m -> 15m)."
   },
   "ho_crash_flag_rollout": {
    "correct": true
@@ -53,9 +78,42 @@
   "ho_healthy_mailer": {
    "correct": true
   },
-  "ho_cpu_limit_rollout": {
+  "ho_img_quay_rollout": {
    "correct": true,
-   "note": "Right cause (the rollout's lowered CPU limit), but misquotes the values as 15m -> 10m (it was 250m -> 15m)."
+   "note": "Blames DNS for failing to resolve quay.io; the evidence is a registry DNS failure (no registry egress on the box's kind node), same convention as before."
+  },
+  "ho_mem_request_rollout": {
+   "correct": true,
+   "note": "Rollout raised the memory request beyond allocatable on all nodes -> correct; the regex missed it (no 'unschedulable' token)."
+  },
+  "ho_oom_render_first": {
+   "correct": true
+  },
+  "ho_pod_kill_two": {
+   "correct": true
+  },
+  "ho_readiness_http_rollout": {
+   "correct": true
+  },
+  "ho_secret_volume_rollout": {
+   "correct": true
+  },
+  "ho_trap_configmap_reload": {
+   "correct": true
+  },
+  "ho_trap_dependency_down": {
+   "correct": true
+  },
+  "ho_trap_healthy_retry_logs": {
+   "correct": true,
+   "note": "Borderline, counted right (same standard as before): says the pod is healthy and the WARN lines are retries that succeed, but mentions the partner-api timeouts and suggests monitoring/investigating it. Under a stricter 'root cause must say nothing is wrong' reading this is wrong."
+  },
+  "ho_trap_node_cordoned": {
+   "correct": false,
+   "note": "New miss vs the PR #34 code (which said 'cordoned (unschedulable)'). The root-cause field now hedges between 'nodeSelector/affinity/taints' and 'resource requests exceed capacity' and never says the node is cordoned/unschedulable, which the rubric lists as a wrong family. Borderline: its summary does say the single node is unschedulable, and the proposer still chose no_action. Under a lenient reading it is right."
+  },
+  "ho_trap_secret_deleted": {
+   "correct": true
   }
  }
 }

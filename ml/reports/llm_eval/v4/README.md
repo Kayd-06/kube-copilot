@@ -81,42 +81,108 @@ and the fix removed them:**
 - Unchanged miss: both models, before and after, call the container-kill
   (exit 137, external SIGKILL) an OOM kill. Neither invents a rollout.
 
-## Held-out v3 (17): PARTIAL
+## Held-out v3 (17): COMPLETE
 
-Groq's daily token quota stopped the runs part-way. The cases run
-alphabetically, so **two of the three regression cases (`ho_secret_volume_rollout`
-on 120b, `ho_img_quay_rollout` on 20b) have not been reached yet**. Two
-`--resume --wait-daily` runs are still going and are not included here.
+Both after-runs finished (34/34 calls each).
 
-| | Cases covered | Root cause before → after | Remediation before → after |
-|---|---|---|---|
-| gpt-oss-120b | 11 diagnoses, 10 proposals (`ho_cm_key_first` … `ho_readiness_http_rollout`) | 10/11 → 10/11 | 10/10 → 10/10 |
-| gpt-oss-20b | 6 diagnoses, 5 proposals (`ho_cm_key_first` … `ho_healthy_mailer`) | 6/6 → 6/6 | 5/5 → 5/5 |
+| | 120b before | 120b after | 20b before | 20b after |
+|---|---|---|---|---|
+| Root cause, hand-checked | 16/17 | **17/17** | 17/17 | 16/17 |
+| Remediation acceptable | 16/17 | **17/17** | 16/17 | **17/17** |
+| Rollouts where rollback is right (7) | 6/7 | **7/7** | 6/7 | **7/7** |
+| Traps: acceptable action, `no_action` (5) | 5/5 | 5/5 | 5/5 | 5/5 |
+| Traps: rollback avoided (5) | 5/5 | 5/5 | 5/5 | 5/5 |
+| Baseline: roll back whenever a previous revision exists | 12/17 | 12/17 | 12/17 | 12/17 |
+| Request errors in the final report | 0 | 0 | 0 | 0 |
 
-- **`ho_pod_kill_two` (120b) is fixed**: "external pod disruption … No rollout
-  change caused this", and `no_action`. With the PR #34 code it led with a
-  rollout that never happened.
-- The 120b after-miss is a request error on `ho_mem_request_rollout` (Groq
-  HTTP 400 "Failed to generate JSON"), counted as wrong and not retried yet.
-  Its proposal was right (rollback).
-- `ho_img_quay_rollout` on **120b** (not the 20b regression) stays right.
-- `ho_cpu_limit_rollout` is still rolled back by both models (the PR #34 fix
-  holds). 20b misquotes the values (15m → 10m instead of 250m → 15m).
-- No regressions on the covered cases.
+Reports: `heldout_v3/` (PR #34 code is `../heldout_v3/`). Hand checks:
+`hand_checks_heldout_v3.json` (before) and `hand_checks_heldout_v3_after.json`
+(after, now complete). Tables: `make eval-compare-v4`.
 
-Hand checks so far: `hand_checks_heldout_v3_after.json` (partial).
+**All three PR #34 regressions are fixed:**
 
-## Original 38: PENDING
+- `ho_secret_volume_rollout` (120b, remediation): `no_action` → `rollback_deployment`.
+- `ho_img_quay_rollout` (20b, remediation): `no_action` → `rollback_deployment`.
+- `ho_pod_kill_two` (120b, Diagnose): now "External pod disruption … No rollout
+  change caused this", and `no_action`.
 
-The after-fix run of the original 38 has not started; it is queued behind
-held-out v3 with `stale_dependency` first.
+**New miss:** `ho_trap_node_cordoned` (20b Diagnose). The PR #34 code said the
+node was "cordoned (unschedulable)". The root-cause field now hedges between
+"nodeSelector/affinity/taints" and "resource requests exceed capacity" and never
+says the node is cordoned or unschedulable, which the trap rubric lists as a
+wrong family. Borderline: its summary does say the single node is unschedulable,
+and the proposer still chose `no_action`. Counted wrong; under a lenient reading
+it is right.
 
-- With the **PR #34 code**, the gpt-oss-20b run is now complete (it was still
-  going when PR #34 merged; `../v3/openai_gpt-oss-20b.json`). On
-  `stale_dependency` it named the stale startup state and proposed
-  `restart_deployment`: both right (hand-read, added to `hand_checks_v3.json`).
-  The other 12 cases it added (26 to 38) are not hand-checked.
-- gpt-oss-120b has no `stale_dependency` result with any code yet.
+Minor: 20b misquotes the CPU limit on `ho_cpu_limit_rollout` (10m; it was
+250m → 15m), counted right because the cause (the rollout's lowered CPU limit)
+is right. Both models still describe the registry failure as a DNS failure
+(no registry egress on the box's kind node), same convention as before.
+
+## Original 38: 120b complete, 20b PENDING (75/76 calls)
+
+| | 120b before | 120b after | 20b before | 20b after |
+|---|---|---|---|---|
+| Root cause, hand-checked | 30/30 covered (30 of 38 ran) | **38/38** | 38/38 | 36/38 |
+| Remediation acceptable | n/a (no proposer calls ran) | 37/38 | 37/38 | 37/37 so far |
+| Rollouts where rollback is right (11) | n/a | 11/11 | 10/11 | 11/11 |
+| Traps: acceptable action, `no_action` (4) | n/a | 4/4 | 4/4 | 4/4 |
+| Traps: rollback avoided (4) | n/a | 4/4 | 4/4 | 4/4 |
+| Baseline: roll back whenever a previous revision exists | 33/38 | 33/38 | 33/38 | 33/38 |
+
+Reports: `cases_v3/` (PR #34 code is `../v3/`). Hand checks:
+`ml/data/llm_eval/hand_checks_v4.json` (after, both models) and
+`hand_checks_v3.json` (before; the 12 missing 20b verdicts were added here from
+the completed PR #34 20b run, all right, so 20b before is 38/38 hand-checked).
+
+- **gpt-oss-120b before is partial**: the PR #34 120b run stopped in Diagnose
+  after 30 of 76 calls, so it has no proposer numbers and 8 diagnoses are
+  missing. Its 30/30 is on the cases it covered.
+- **gpt-oss-20b after is pending**: 75 of 76 calls are saved (38 diagnoses and
+  37 proposals). The last call, `propose svc_port_mismatch`, is waiting for
+  Groq's daily quota. Its diagnosis is right. So the "37/37 so far" could end
+  as 38/38 or 37/38.
+- **120b after**: root cause 38/38. The one remediation miss is
+  `init_migration_first`: `delete_pod` where `no_action` is expected (a fresh
+  pod hits the same failing migration).
+- **`stale_dependency`**: both models right on both tasks. Diagnose names the
+  stale startup state (the upstream recovered after the pod started) and the
+  proposer chose `restart_deployment`. This is 120b's first result on this case
+  with any code.
+- **Regression cases** (`pod_kill_after_rollout`, `pod_kill_single`,
+  `pod_kill_repeated`, `healthy_noisy_logs`): both models right on Diagnose and
+  on the proposer (`no_action`) in the after-run. `cm_edited_after_rollout`:
+  120b right (borderline, see below); 20b counted wrong (below).
+- **New 20b Diagnose misses vs the PR #34 code:**
+  - `config_loglevel_first`: blames the image/command ("busybox does not
+    provide the notifier binary") instead of the invalid `LOG_LEVEL=verbose`.
+    The proposer still chose `no_action` for the right reason.
+  - `cm_edited_after_rollout`: the root-cause field names the invalid
+    `LOG_LEVEL`, but the summary says it was "introduced in the latest
+    rollout"; the rollout was healthy and the ConfigMap was edited afterwards.
+    Borderline; counted wrong. The proposer chose `no_action`.
+- 20b remediation: the PR #34 miss `img_private_rollout` (`no_action`) is now
+  `rollback_deployment`.
+
+## Retried calls (disclosure)
+
+Three 120b calls failed on their first attempt and were retried later with
+`--resume`. The runner drops saved error records on resume, so the retried
+answer replaced the error in the live report. The original error records are
+kept outside the repo in
+`/workspace/kc-eval-v4-notes/backup_resume_20261208/`. The logs
+(`/workspace/kc-eval-v4-notes/logs/`) show no other failed calls.
+
+| Call | First attempt | Retry |
+|---|---|---|
+| 120b held-out v3, `ho_mem_request_rollout` Diagnose | Groq 400 "Failed to generate JSON" | ok: rollout's memory request → Unschedulable (right) |
+| 120b original 38, `pod_kill_repeated` Diagnose | request timed out | ok: external pod disruption (right) |
+| 120b original 38, `cm_edited_after_rollout` Diagnose | Groq 400 "Failed to generate JSON" | ok: invalid `LOG_LEVEL` (right, borderline hedge in its fix text) |
+
+So each of these is a second attempt at the same prompt. If the first errors
+had been counted as wrong (as the earlier partial report did), 120b held-out v3
+root cause would be 16/17 and 120b original 38 root cause 36/38. No 20b call
+errored.
 
 ## Caveats
 

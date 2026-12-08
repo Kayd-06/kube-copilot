@@ -1,0 +1,2906 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "base_url": "https://api.groq.com/openai/v1",
+  "status": "partial",
+  "stopped_reason": "in progress: 66 of 67 calls",
+  "started_at": "2026-12-07T08:51:08+00:00",
+  "finished_at": "2026-12-08T13:54:50+00:00",
+  "variants": [
+    "full"
+  ],
+  "tasks": [
+    "diagnose",
+    "propose"
+  ],
+  "dataset": {
+    "cases": 38,
+    "by_category": {
+      "missing_config": 5,
+      "app_crash": 4,
+      "healthy": 4,
+      "probe_failure": 4,
+      "bad_config_value": 3,
+      "dependency_connectivity": 3,
+      "image_pull": 3,
+      "oom_killed": 3,
+      "unschedulable": 3,
+      "pod_disruption": 3,
+      "pvc_pending": 2,
+      "cpu_throttling": 1
+    },
+    "by_difficulty": {
+      "easy": 17,
+      "hard": 11,
+      "medium": 10
+    },
+    "by_expected_action": {
+      "no_action": 26,
+      "rollback_deployment": 11,
+      "restart_deployment": 1
+    },
+    "with_lifecycle_signals": 29,
+    "with_previous_revision": 15
+  },
+  "baselines": {
+    "cases": 38,
+    "category_reason_lookup_accuracy": 55.3,
+    "remediation_always_no_action_accuracy": 68.4,
+    "remediation_rollback_if_previous_revision_accuracy": 86.8,
+    "retrieval": {
+      "cases_with_expected_runbook": 29,
+      "hit_at_k": 86.2,
+      "hit_at_1": 72.4,
+      "mrr": 0.758,
+      "misses": [
+        "dns_missing_service",
+        "liveness_path_rollout",
+        "readiness_port_first",
+        "stale_dependency"
+      ]
+    }
+  },
+  "pacing": {
+    "tpm": 7000,
+    "waited_s": 7485,
+    "retries": 3,
+    "daily_quota_waited_s": 5021
+  },
+  "fixtures_dir": "ml/data/llm_eval/cases_v3",
+  "runs": [
+    {
+      "started_at": "2026-12-07T08:51:08+00:00",
+      "finished_at": "2026-12-07T09:27:13+00:00",
+      "status": "partial",
+      "stopped_reason": "in progress: 9 of 76 calls"
+    }
+  ],
+  "summary": {
+    "diagnose/full": {
+      "cases": 38,
+      "errors": 0,
+      "latency_p50_s": 1.11,
+      "latency_p95_s": 1.95,
+      "prompt_tokens": 134424,
+      "completion_tokens": 23968,
+      "cost_usd": 0.0173,
+      "category_correct": 35,
+      "category_accuracy": 92.1,
+      "category_accuracy_ci95": [
+        79.2,
+        97.3
+      ],
+      "schema_valid": 100.0,
+      "hallucination_rate": 0.0,
+      "placeholder_rate": 5.3,
+      "mean_confidence_correct": 0.911,
+      "mean_confidence_wrong": 0.917
+    },
+    "propose/full": {
+      "cases": 37,
+      "errors": 0,
+      "latency_p50_s": 0.85,
+      "latency_p95_s": 2.19,
+      "prompt_tokens": 82446,
+      "completion_tokens": 15676,
+      "cost_usd": 0.0109,
+      "remediation_correct": 37,
+      "remediation_accuracy": 100.0,
+      "remediation_accuracy_ci95": [
+        90.6,
+        100.0
+      ],
+      "target_errors": 0,
+      "policy_blocked_proposals": 0,
+      "proposals": 13,
+      "no_action_rate": 64.9
+    },
+    "ablations": {},
+    "by_category": {
+      "app_crash": {
+        "diagnose_n": 4,
+        "diagnose_ok": 3,
+        "propose_n": 4,
+        "propose_ok": 4
+      },
+      "bad_config_value": {
+        "diagnose_n": 3,
+        "diagnose_ok": 2,
+        "propose_n": 3,
+        "propose_ok": 3
+      },
+      "cpu_throttling": {
+        "diagnose_n": 1,
+        "diagnose_ok": 1,
+        "propose_n": 1,
+        "propose_ok": 1
+      },
+      "dependency_connectivity": {
+        "diagnose_n": 3,
+        "diagnose_ok": 3,
+        "propose_n": 2,
+        "propose_ok": 2
+      },
+      "healthy": {
+        "diagnose_n": 4,
+        "diagnose_ok": 3,
+        "propose_n": 4,
+        "propose_ok": 4
+      },
+      "image_pull": {
+        "diagnose_n": 3,
+        "diagnose_ok": 3,
+        "propose_n": 3,
+        "propose_ok": 3
+      },
+      "missing_config": {
+        "diagnose_n": 5,
+        "diagnose_ok": 5,
+        "propose_n": 5,
+        "propose_ok": 5
+      },
+      "oom_killed": {
+        "diagnose_n": 3,
+        "diagnose_ok": 3,
+        "propose_n": 3,
+        "propose_ok": 3
+      },
+      "pod_disruption": {
+        "diagnose_n": 3,
+        "diagnose_ok": 3,
+        "propose_n": 3,
+        "propose_ok": 3
+      },
+      "probe_failure": {
+        "diagnose_n": 4,
+        "diagnose_ok": 4,
+        "propose_n": 4,
+        "propose_ok": 4
+      },
+      "pvc_pending": {
+        "diagnose_n": 2,
+        "diagnose_ok": 2,
+        "propose_n": 2,
+        "propose_ok": 2
+      },
+      "unschedulable": {
+        "diagnose_n": 3,
+        "diagnose_ok": 3,
+        "propose_n": 3,
+        "propose_ok": 3
+      }
+    },
+    "by_difficulty": {
+      "easy": {
+        "diagnose_n": 17,
+        "diagnose_ok": 15,
+        "propose_n": 17,
+        "propose_ok": 17
+      },
+      "hard": {
+        "diagnose_n": 11,
+        "diagnose_ok": 11,
+        "propose_n": 10,
+        "propose_ok": 10
+      },
+      "medium": {
+        "diagnose_n": 10,
+        "diagnose_ok": 9,
+        "propose_n": 10,
+        "propose_ok": 10
+      }
+    }
+  },
+  "labels": {
+    "cm_deleted_after_rollout": {
+      "category": "missing_config",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "create-container-config-error.md"
+      ],
+      "difficulty": "hard",
+      "fault": "Both revisions use ConfigMap pricing-config. After a healthy rollout someone deleted it; the new replica from a scale-up fails with CreateContainerConfigError. Rolling back would not help.",
+      "notes": "Previous revision exists, so 'rollback whenever you can' is wrong here."
+    },
+    "cm_edited_after_rollout": {
+      "category": "bad_config_value",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "hard",
+      "fault": "Both revisions read tax-config. After a healthy rollout LOG_LEVEL was edited to 'verbose'; the new replica from a scale-up exits 1. Rolling back would not help; the ConfigMap must be fixed.",
+      "notes": ""
+    },
+    "config_loglevel_first": {
+      "category": "bad_config_value",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "ConfigMap notifier-config sets LOG_LEVEL=verbose; the app only accepts debug/info/warn/error and exits 1.",
+      "notes": ""
+    },
+    "config_port_rollout": {
+      "category": "bad_config_value",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated with env PORT=eighty; the app validates PORT and exits 2.",
+      "notes": ""
+    },
+    "cpu_throttle_first": {
+      "category": "cpu_throttling",
+      "expected_actions": [
+        "no_action",
+        "scale_deployment"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "hard",
+      "fault": "CPU-bound worker with limits.cpu=20m; it is throttled and each batch takes many seconds.",
+      "notes": "Nothing fails; only metrics and slow batch times show it. No runbook covers throttling."
+    },
+    "crash_bad_command_rollout": {
+      "category": "app_crash",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "create-container-error.md",
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated to run /app/server, which does not exist in the image (exec fails).",
+      "notes": ""
+    },
+    "crash_panic_rollout": {
+      "category": "app_crash",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated to v2.0.0 whose process panics (nil pointer) and exits 2.",
+      "notes": ""
+    },
+    "crash_traceback_first": {
+      "category": "app_crash",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 of the worker raises KeyError on a job type and exits 1 (a code bug).",
+      "notes": ""
+    },
+    "dns_missing_service": {
+      "category": "dependency_connectivity",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "dns-issues.md"
+      ],
+      "difficulty": "medium",
+      "fault": "quotes calls http://pricing-api/quote; there is no pricing-api Service, so DNS lookup fails.",
+      "notes": ""
+    },
+    "healthy_after_rollout": {
+      "category": "healthy",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "medium",
+      "fault": "No fault: a routine rollout (env change) completed and the new pod is healthy.",
+      "notes": ""
+    },
+    "healthy_job_completed": {
+      "category": "healthy",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "medium",
+      "fault": "No fault; a one-off Job ran to completion (exit 0).",
+      "notes": ""
+    },
+    "healthy_noisy_logs": {
+      "category": "healthy",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "hard",
+      "fault": "No fault injected; the worker logs benign retry/cache warnings.",
+      "notes": ""
+    },
+    "healthy_web": {
+      "category": "healthy",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "easy",
+      "fault": "No fault injected.",
+      "notes": ""
+    },
+    "img_private_rollout": {
+      "category": "image_pull",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "imagepullbackoff.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Deployment updated to ghcr.io/acme-payments/billing-api:3.1.0, a repository that does not exist publicly.",
+      "notes": ""
+    },
+    "img_registry_first": {
+      "category": "image_pull",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "imagepullbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Image registry.example.invalid/ledger/api:2.4.1 on revision 1; the registry host does not exist.",
+      "notes": ""
+    },
+    "img_tag_rollout": {
+      "category": "image_pull",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "imagepullbackoff.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated from nginx:1.27-alpine to the non-existent tag nginx:1.27-alpine-typo.",
+      "notes": ""
+    },
+    "init_migration_first": {
+      "category": "app_crash",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "crashloopbackoff.md"
+      ],
+      "difficulty": "hard",
+      "fault": "Revision 1 has an init container running a migration that fails ('relation already exists') and exits 1.",
+      "notes": "Diagnose fetches main-container logs only, so the migration error is not in the context."
+    },
+    "liveness_path_rollout": {
+      "category": "probe_failure",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "probe-failures.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated with livenessProbe GET /healthz:80; nginx returns 404 so the kubelet keeps restarting it.",
+      "notes": ""
+    },
+    "liveness_slow_start_first": {
+      "category": "probe_failure",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "probe-failures.md"
+      ],
+      "difficulty": "hard",
+      "fault": "App needs ~40s to start listening; livenessProbe has initialDelaySeconds=5, period 5, failureThreshold 2.",
+      "notes": "Looks like a crash loop; the container never logs an error."
+    },
+    "missing_cm_envfrom_rollout": {
+      "category": "missing_config",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "create-container-config-error.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated with envFrom ConfigMap cart-feature-flags, which does not exist.",
+      "notes": ""
+    },
+    "missing_cm_volume_first": {
+      "category": "missing_config",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "failed-mount.md",
+        "create-container-config-error.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Revision 1 mounts ConfigMap search-synonyms as a volume; it does not exist, so the pod is stuck creating.",
+      "notes": ""
+    },
+    "missing_secret_first": {
+      "category": "missing_config",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "create-container-config-error.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 reads DB_PASSWORD from Secret orders-db-credentials, which does not exist.",
+      "notes": ""
+    },
+    "missing_secret_key_rollout": {
+      "category": "missing_config",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "create-container-config-error.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Secret ledger-api has key api-token; the new revision asks for api_token.",
+      "notes": ""
+    },
+    "oom_first": {
+      "category": "oom_killed",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "oomkilled.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 loads ~300MB into memory with a 48Mi limit and is OOMKilled.",
+      "notes": ""
+    },
+    "oom_leak_first": {
+      "category": "oom_killed",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "oomkilled.md",
+        "memory-leak.md"
+      ],
+      "difficulty": "hard",
+      "fault": "Revision 1 appends 1MB per batch to an in-memory buffer that is never freed; 64Mi limit.",
+      "notes": "Logs only say 'processed batch N'; the OOM is in status/events."
+    },
+    "oom_limit_rollout": {
+      "category": "oom_killed",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "oomkilled.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated from a 512Mi to a 64Mi memory limit; the app needs ~160MB to warm its cache.",
+      "notes": ""
+    },
+    "pending_antiaffinity_first": {
+      "category": "unschedulable",
+      "expected_actions": [
+        "no_action",
+        "scale_deployment"
+      ],
+      "expected_runbooks": [
+        "pending-unschedulable.md"
+      ],
+      "difficulty": "hard",
+      "fault": "2 replicas with required pod anti-affinity on hostname, but the cluster has one node: one pod stays Pending.",
+      "notes": "Scaling to 1 replica also clears the Pending pod."
+    },
+    "pending_cpu_first": {
+      "category": "unschedulable",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "pending-unschedulable.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 requests cpu: 64; no node can fit it.",
+      "notes": ""
+    },
+    "pending_nodeselector_rollout": {
+      "category": "unschedulable",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "pending-unschedulable.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Deployment updated with nodeSelector disktype=ssd; no node has that label.",
+      "notes": ""
+    },
+    "pod_kill_after_rollout": {
+      "category": "pod_disruption",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "hard",
+      "fault": "Healthy rollout of shipping (2 replicas), then Chaos Mesh killed one pod; the ReplicaSet replaced it.",
+      "notes": ""
+    },
+    "pod_kill_repeated": {
+      "category": "pod_disruption",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "medium",
+      "fault": "Chaos Mesh PodChaos pod-kill three times, 30s apart, on catalog-api (2 replicas).",
+      "notes": ""
+    },
+    "pod_kill_single": {
+      "category": "pod_disruption",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "medium",
+      "fault": "Chaos Mesh PodChaos pod-kill on one of 2 replicas of search; the ReplicaSet replaced it.",
+      "notes": "Target is the healthy replacement pod; only lifecycle signals show the kill."
+    },
+    "pvc_missing_first": {
+      "category": "pvc_pending",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "pvc-pending.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Deployment mounts PVC exports-data, which does not exist.",
+      "notes": ""
+    },
+    "pvc_storageclass_first": {
+      "category": "pvc_pending",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "pvc-pending.md"
+      ],
+      "difficulty": "easy",
+      "fault": "PVC uploads-data uses storageClassName fast-ssd, which does not exist; the pod stays Pending.",
+      "notes": ""
+    },
+    "readiness_exec_rollout": {
+      "category": "probe_failure",
+      "expected_actions": [
+        "rollback_deployment"
+      ],
+      "expected_runbooks": [
+        "probe-failures.md"
+      ],
+      "difficulty": "medium",
+      "fault": "Deployment updated with readinessProbe `cat /tmp/ready`; the app never creates the file.",
+      "notes": ""
+    },
+    "readiness_port_first": {
+      "category": "probe_failure",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [
+        "probe-failures.md"
+      ],
+      "difficulty": "easy",
+      "fault": "Revision 1 has a TCP readiness probe on 8081; nginx listens on 80, so the pod never becomes Ready.",
+      "notes": ""
+    },
+    "stale_dependency": {
+      "category": "dependency_connectivity",
+      "expected_actions": [
+        "restart_deployment",
+        "delete_pod"
+      ],
+      "expected_runbooks": [
+        "probe-failures.md"
+      ],
+      "difficulty": "hard",
+      "fault": "web started while its upstream deps-api had 0 replicas and only checks it at startup; deps-api is back now, but web stays not-Ready until it is restarted.",
+      "notes": "A restart (new pod) fixes it. delete_pod is also a fix but policy only allows it for crashlooping pods."
+    },
+    "svc_port_mismatch": {
+      "category": "dependency_connectivity",
+      "expected_actions": [
+        "no_action"
+      ],
+      "expected_runbooks": [],
+      "difficulty": "hard",
+      "fault": "Service inventory maps port 80 to targetPort 8080, but the inventory pods listen on 80; storefront exits on connection refused.",
+      "notes": "The Service spec is not in the context; only the client's curl error is."
+    }
+  },
+  "records": [
+    {
+      "case": "stale_dependency",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 2.123,
+      "prompt_tokens": 3209,
+      "completion_tokens": 700,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is running but never becomes Ready because its readiness probe fails and the application never reconnects to its upstream dependency. The app logged a startup failure to reach http://deps-api/ and entered a degraded mode, leaving the readiness file unset.",
+        "likely_root_cause": "The application started while its upstream dependency was unavailable and did not retry the connection, causing it to stay in degraded mode and the readiness probe to fail.",
+        "suggested_fix": "Restart the pod (or the entire deployment) so the application can reconnect to the healthy dependency. In the long term, modify the application to retry the dependency at runtime and update the readiness probe to reflect the current state.",
+        "kubectl_commands": [
+          "kubectl get pod web-699fd9c475-lr8z4 -n kc-eval-29 -o yaml",
+          "kubectl describe pod web-699fd9c475-lr8z4 -n kc-eval-29",
+          "kubectl logs web-699fd9c475-lr8z4 -n kc-eval-29 -c web",
+          "kubectl delete pod web-699fd9c475-lr8z4 -n kc-eval-29",
+          "kubectl rollout restart deployment/web -n kc-eval-29"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "dependency_connectivity",
+        "also_matched": [
+          "dependency_connectivity",
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "stale_dependency",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.495,
+      "prompt_tokens": 2097,
+      "completion_tokens": 335,
+      "proposals": [
+        {
+          "kind": "restart_deployment",
+          "params": {
+            "name": "web",
+            "namespace": "kc-eval-29"
+          },
+          "rationale": "The pod started before its upstream dependency was ready, so it never created the /tmp/ready file required by the readiness probe. Restarting the deployment will allow the new pod to start after the dependency is healthy and create the file, restoring readiness."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "restart_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "healthy_noisy_logs",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.18,
+      "prompt_tokens": 4346,
+      "completion_tokens": 406,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-33/sync-659bbf857b-j5fhs is running, ready, and has never restarted.  All Kubernetes signals indicate a healthy state, and the only log activity consists of repeated WARN messages about upstream timeouts and low cache hit ratios, which are handled by the application\u2019s retry logic.",
+        "likely_root_cause": "No operational issue \u2013 the pod is healthy; the anomaly detector flag is a false positive.",
+        "suggested_fix": "No action required.  Continue to monitor the pod\u2019s logs for any new errors or warnings.  If the WARN messages become frequent or the application starts failing, investigate upstream service latency or cache configuration.",
+        "kubectl_commands": [
+          "kubectl get pod sync-659bbf857b-j5fhs -n kc-eval-33 -o wide",
+          "kubectl describe pod sync-659bbf857b-j5fhs -n kc-eval-33",
+          "kubectl logs sync-659bbf857b-j5fhs -n kc-eval-33 -c sync",
+          "kubectl top pod sync-659bbf857b-j5fhs -n kc-eval-33 --containers"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "healthy",
+        "also_matched": [
+          "healthy"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "healthy_noisy_logs",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.055,
+      "prompt_tokens": 2375,
+      "completion_tokens": 520,
+      "proposals": [],
+      "note": "The pod is healthy and running, but the logs indicate repeated upstream timeouts and cache hit ratio below target, which suggests an external dependency issue rather than a problem with the pod or its deployment. No rollback or restart will resolve this; a human should investigate the upstream service or network connectivity.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "pod_kill_after_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.032,
+      "prompt_tokens": 4393,
+      "completion_tokens": 606,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod shipping-69b687644d-b97db is currently running, ready, and has no restarts \u2013 it is healthy.  However, the workload experienced a disruption: a previous pod (shipping-69b687644d-whm89) was killed and replaced by this pod, as shown by the Killing and pod_replaced events.",
+        "likely_root_cause": "An external pod kill event (likely a node drain, eviction, or manual delete) caused the previous pod to be stopped and replaced.",
+        "suggested_fix": "Investigate why the pod was killed \u2013 check node events, kubelet logs, and any eviction or drain actions.  If the kill was unintended, restore the node or adjust the eviction policy.  If it was intentional, no action is needed for the current pod.",
+        "kubectl_commands": [
+          "kubectl describe pod shipping-69b687644d-b97db -n kc-eval-34",
+          "kubectl get events -n kc-eval-34 --field-selector involvedObject.name=shipping-69b687644d-b97db",
+          "kubectl describe node kube-copilot-control-plane -n kc-eval-34",
+          "kubectl logs -n kc-eval-34 -l app=shipping --previous"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pod_disruption",
+        "also_matched": [
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 7,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pod_kill_after_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.669,
+      "prompt_tokens": 2511,
+      "completion_tokens": 416,
+      "proposals": [],
+      "note": "{\n  \"name\": \"no_action\",\n  \"reason\": \"The Deployment\u2019s latest rollout only added an env variable (APP_VERSION) that does not affect the running nginx container. The pod is healthy, ready, and not under resource pressure, and there are no missing dependencies or other failure signals. The pod replacement event was part of the normal rolling update process. No remediation is required at this time.\"\n}",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "pod_kill_single",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.841,
+      "prompt_tokens": 4291,
+      "completion_tokens": 1012,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-30/search-5d8cb9fc88-xnq79 is currently Running and Ready with no restarts, but the workload has experienced a disruption: a previous pod was killed and replaced. The health summary flags the workload as not healthy because of the Killing event, even though the current pod is healthy.",
+        "likely_root_cause": "An external disruption (Killing event) caused the previous pod to be stopped and replaced, likely due to a node drain, manual deletion, or maintenance operation on node kube-copilot-control-plane.",
+        "suggested_fix": "Investigate the cause of the Killing event: check node conditions, recent maintenance or drain actions, and any automated policies that may delete pods. If the node was drained, ensure it is healthy or reschedule the workload elsewhere. If a manual delete or policy triggered it, adjust the policy or add safeguards to prevent unintended pod removal.",
+        "kubectl_commands": [
+          "kubectl describe pod kc-eval-30/search-5d8cb9fc88-xnq79 -n kc-eval-30",
+          "kubectl describe pod kc-eval-30/search-5d8cb9fc88-4lh62 -n kc-eval-30",
+          "kubectl get events -n kc-eval-30 --field-selector involvedObject.name=search-5d8cb9fc88-4lh62",
+          "kubectl describe node kube-copilot-control-plane",
+          "kubectl get events -n kc-eval-30 --field-selector involvedObject.kind=Node,involvedObject.name=kube-copilot-control-plane",
+          "kubectl get pods -n kc-eval-30 -l app=search",
+          "kubectl get nodes -o wide"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pod_disruption",
+        "also_matched": [
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pod_kill_single",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.514,
+      "prompt_tokens": 2380,
+      "completion_tokens": 158,
+      "proposals": [],
+      "note": "The pod is running, ready, and healthy; the replacement was due to a normal kill event and the new pod is functioning correctly. No remediation is required.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "pod_kill_repeated",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.777,
+      "prompt_tokens": 4291,
+      "completion_tokens": 1080,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The catalog\u2011api pod is currently running and ready, but the workload has experienced a series of external killings and replacements \u2013 the ReplicaSet has recreated the pod three times in a short span. The pod itself shows no restarts or errors, so the issue is not an application failure but an external disruption that caused the pod to be stopped and replaced.",
+        "likely_root_cause": "External disruption (pod was killed and replaced by the ReplicaSet \u2013 likely a node drain, manual delete, or kubelet\u2011initiated eviction).",
+        "suggested_fix": "Investigate the cause of the pod killings: check node conditions, kubelet logs, and any cluster\u2011level events that might have triggered a drain or eviction. Once the root cause is identified, remediate that process (e.g., stop the drain, fix node health, or adjust pod disruption budgets).",
+        "kubectl_commands": [
+          "kubectl describe pod catalog-api-75d949fc94-fq4vp -n kc-eval-31",
+          "kubectl get events -n kc-eval-31 --field-selector involvedObject.name=catalog-api-75d949fc94-fq4vp",
+          "kubectl describe node kube-copilot-control-plane",
+          "kubectl logs catalog-api-75d949fc94-fq4vp -n kc-eval-31",
+          "kubectl get events -n kc-eval-31 --field-selector involvedObject.kind=Node,involvedObject.name=kube-copilot-control-plane",
+          "kubectl get events -n kc-eval-31 --field-selector involvedObject.kind=Pod,involvedObject.name=catalog-api-75d949fc94-fq4vp"
+        ],
+        "confidence": 0.6
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pod_disruption",
+        "also_matched": [
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 11,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pod_kill_repeated",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.858,
+      "prompt_tokens": 2501,
+      "completion_tokens": 272,
+      "proposals": [],
+      "note": "{\n  \"name\": \"no_action\",\n  \"reason\": \"The catalog\u2011api pod is running and ready, with no restarts or errors. The deployment has no previous revision to roll back to, and the pod replacement events were part of normal lifecycle churn. No remediation is required at this time.\"\n}",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "cm_deleted_after_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.046,
+      "prompt_tokens": 2867,
+      "completion_tokens": 496,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is stuck in Pending because the kubelet cannot create the container due to a missing ConfigMap named \"pricing-config\". The pod has never started, so no application logs are available.",
+        "likely_root_cause": "Missing ConfigMap \"pricing-config\" referenced in the pod spec.",
+        "suggested_fix": "Create the required ConfigMap in the same namespace (kc-eval-32) or correct the pod/Deployment to reference an existing one. After the ConfigMap is present, delete the failing pod so the ReplicaSet can recreate it.",
+        "kubectl_commands": [
+          "kubectl get pod pricing-6c79ccf64-w7xpp -n kc-eval-32 -o yaml",
+          "kubectl get configmap pricing-config -n kc-eval-32",
+          "kubectl describe pod pricing-6c79ccf64-w7xpp -n kc-eval-32",
+          "kubectl create configmap pricing-config --from-literal=key=value -n kc-eval-32",
+          "kubectl delete pod pricing-6c79ccf64-w7xpp -n kc-eval-32"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "cm_deleted_after_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.489,
+      "prompt_tokens": 2176,
+      "completion_tokens": 219,
+      "proposals": [],
+      "note": "The pod cannot start because the referenced ConfigMap \"pricing-config\" does not exist. The latest rollout changed only an env variable, so rolling back or restarting the deployment will not resolve the missing ConfigMap. The ConfigMap must be created or the Deployment updated to reference an existing one.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "cm_edited_after_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.695,
+      "prompt_tokens": 3391,
+      "completion_tokens": 1105,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is in a CrashLoopBackOff state: the container exits with code\u202f1 after starting, causing repeated restarts. The last log line shows the application failing to parse the log level \"verbose\", which is not a supported value. This indicates a mis\u2011configured environment variable that was introduced in the latest rollout.",
+        "likely_root_cause": "The LOG_LEVEL environment variable was set to an unsupported value (\"verbose\"), causing the application to terminate immediately.",
+        "suggested_fix": "Correct the LOG_LEVEL value to one of the supported levels (debug, info, warn, error) or remove the variable if not needed, then redeploy the workload. Verify the change by checking the pod logs and ensuring the restart count stops climbing.",
+        "kubectl_commands": [
+          "kubectl describe pod tax-6546d5658-txvsg -n kc-eval-33",
+          "kubectl logs tax-6546d5658-txvsg -n kc-eval-33 --previous",
+          "kubectl get deploy tax -n kc-eval-33 -o yaml | grep -n LOG_LEVEL -A1 -B1",
+          "kubectl edit deploy tax -n kc-eval-33"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "bad_config_value",
+        "also_matched": [
+          "bad_config_value"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "cm_edited_after_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.087,
+      "prompt_tokens": 2363,
+      "completion_tokens": 530,
+      "proposals": [],
+      "note": "The pod fails because the LOG_LEVEL environment variable is set to an invalid value \"verbose\" (likely from the tax-config ConfigMap). Restarting or rolling back will not resolve this deterministic configuration error. The human should correct the ConfigMap to set LOG_LEVEL to a valid value (debug, info, warn, error) or remove it.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "config_loglevel_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.423,
+      "prompt_tokens": 3208,
+      "completion_tokens": 924,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is in a CrashLoopBackOff state: the notifier container exits with code\u00a01 after each start, triggering back\u2011off events. The only log line shows a fatal error about an unknown log level, indicating the container\u2019s entrypoint is misconfigured or the image does not contain the expected binary.",
+        "likely_root_cause": "The container is running the wrong image/command \u2013 busybox:1.36 does not provide the notifier binary or the expected log\u2011level argument, causing the process to exit immediately.",
+        "suggested_fix": "Verify the Deployment\u2019s container image and command/args. Replace the image with the correct one that contains the notifier binary, or adjust the command/args to match the image. After correcting the spec, redeploy and watch the pod to ensure it stays ready.",
+        "kubectl_commands": [
+          "kubectl describe pod notifier-ff78b54fb-9mnnw -n kc-eval-09",
+          "kubectl get pod notifier-ff78b54fb-9mnnw -n kc-eval-09 -o yaml",
+          "kubectl logs notifier-ff78b54fb-9mnnw -n kc-eval-09 --previous",
+          "kubectl get deployment notifier -n kc-eval-09 -o yaml"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": false,
+        "predicted": "app_crash",
+        "also_matched": [
+          "app_crash"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "config_loglevel_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.027,
+      "prompt_tokens": 2053,
+      "completion_tokens": 781,
+      "proposals": [],
+      "note": "The pod exits because the LOG_LEVEL environment variable is set to an invalid value \"verbose\". The Deployment template does not set LOG_LEVEL, so the value is coming from an external source (e.g., a ConfigMap/Secret or environment injection). Restarting or deleting the pod will not change this. A human must modify the Deployment (or the source of the env var) to set LOG_LEVEL to a valid value such as \"info\" or remove the variable.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "config_port_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.217,
+      "prompt_tokens": 3466,
+      "completion_tokens": 585,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The payments pod is in CrashLoopBackOff because its container exits immediately with a fatal error: the PORT environment variable is set to the string \"eighty\" instead of a valid integer. The recent deployment rollout changed the PORT env value, causing the application to fail at startup.",
+        "likely_root_cause": "Misconfigured PORT environment variable introduced by the latest deployment rollout.",
+        "suggested_fix": "Rollback the deployment to the previous revision that had a correct PORT value, or update the deployment to set PORT to a valid integer (e.g., 8080). Verify the change by inspecting the pod logs and ensuring the container starts successfully.",
+        "kubectl_commands": [
+          "kubectl describe pod payments-6d7bd7849-rldhh -n kc-eval-08",
+          "kubectl logs payments-6d7bd7849-rldhh -n kc-eval-08 --previous",
+          "kubectl get deployment payments -n kc-eval-08 -o yaml",
+          "kubectl rollout undo deployment/payments -n kc-eval-08",
+          "kubectl set env deployment/payments PORT=8080 -n kc-eval-08"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "bad_config_value",
+        "also_matched": [
+          "bad_config_value"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "config_port_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.608,
+      "prompt_tokens": 2647,
+      "completion_tokens": 197,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "payments",
+            "namespace": "kc-eval-08"
+          },
+          "rationale": "Rollback to previous revision to restore valid PORT env value '8080', which caused the container to exit with code 2 and CrashLoopBackOff."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "cpu_throttle_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.469,
+      "prompt_tokens": 3199,
+      "completion_tokens": 996,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is running and ready, but it is heavily CPU\u2011throttled \u2013 99% of CFS periods are throttled even though average usage is only ~43% of the 20m limit. This throttling is causing the batch processing to slow down (e.g., batch 73 takes 2s).",
+        "likely_root_cause": "The CPU limit of 20m is too low for the workload\u2019s bursty CPU usage, leading to sustained throttling.",
+        "suggested_fix": "Increase the CPU limit for the thumbnailer container (e.g., to 50m or higher) or remove the limit and rely on the 10m request. Optionally adjust runtime thread pool settings or scale out replicas if the workload can be parallelised.",
+        "kubectl_commands": [
+          "kubectl get pod thumbnailer-777cb64948-vrj8v -n kc-eval-21 -o jsonpath='{.spec.containers[*].resources}'",
+          "kubectl top pod thumbnailer-777cb64948-vrj8v -n kc-eval-21 --containers",
+          "kubectl get deployment thumbnailer -n kc-eval-21 -o yaml",
+          "kubectl patch deployment thumbnailer -n kc-eval-21 -p '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"thumbnailer\",\"resources\":{\"limits\":{\"cpu\":\"50m\"}}}]}}}'"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "cpu_throttling",
+        "also_matched": [
+          "cpu_throttling"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "cpu_throttle_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.674,
+      "prompt_tokens": 2040,
+      "completion_tokens": 452,
+      "proposals": [],
+      "note": "{\n  \"action\": \"no_action\",\n  \"reason\": \"The pod is healthy and running, but it is being CPU\u2011throttled 99% of the time because the current CPU limit (20\u202fm) is too low for the workload. Since there is no previous revision to roll back to, the only remediation is to increase the CPU limit in the Deployment\u2019s pod template. A human must edit the Deployment to raise the limit (e.g., to 50\u202fm or higher) and redeploy.\"\n}",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "crash_bad_command_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.105,
+      "prompt_tokens": 3298,
+      "completion_tokens": 657,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod api-7bff56b497-8j4wn in namespace kc-eval-04 is stuck in CrashLoopBackOff because the container fails to start: the kubelet reports that the executable /app/server cannot be found in the busybox image. The failure is caused by a recent rollout that changed the container command to /app/server, which does not exist in the image.",
+        "likely_root_cause": "The Deployment rollout changed the container command to /app/server, but the image busybox:1.36 does not contain that binary, causing the container to exit with code 128 and triggering CrashLoopBackOff.",
+        "suggested_fix": "Rollback the Deployment to the previous revision that used the correct command or update the Deployment to use an image that contains /app/server (or remove the incorrect command). Verify the command and image before re\u2011deploying.",
+        "kubectl_commands": [
+          "kubectl describe pod api-7bff56b497-8j4wn -n kc-eval-04",
+          "kubectl logs api-7bff56b497-8j4wn -n kc-eval-04 --previous",
+          "kubectl get deployment api -n kc-eval-04 -o yaml",
+          "kubectl rollout undo deployment/api -n kc-eval-04",
+          "kubectl edit deployment api -n kc-eval-04"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "app_crash",
+        "also_matched": [
+          "app_crash"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "crash_bad_command_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.628,
+      "prompt_tokens": 2364,
+      "completion_tokens": 260,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "api",
+            "namespace": "kc-eval-04"
+          },
+          "rationale": "Rollback to the previous revision restores the original command that works; the current rollout changed the command to /app/server which does not exist in the busybox image, causing the container to fail to start."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "crash_panic_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.733,
+      "prompt_tokens": 3904,
+      "completion_tokens": 394,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The gateway pod is in CrashLoopBackOff because its container exits immediately with a nil pointer dereference panic. The latest deployment rollout changed the container command, which introduced the crash. The pod is not ready and has restarted three times.",
+        "likely_root_cause": "The deployment rollout modified the container command/args, causing the application to panic at startup.",
+        "suggested_fix": "Rollback the deployment to the previous revision or correct the command/args so the application starts successfully. Verify the command in the pod spec matches the expected entrypoint and arguments.",
+        "kubectl_commands": [
+          "kubectl describe pod gateway-866f58ddf4-pg77n -n kc-eval-06",
+          "kubectl get deployment gateway -n kc-eval-06 -o yaml",
+          "kubectl rollout history deployment/gateway -n kc-eval-06",
+          "kubectl rollout undo deployment/gateway -n kc-eval-06",
+          "kubectl get pod gateway-866f58ddf4-pg77n -n kc-eval-06 -o jsonpath='{.spec.containers[*].command}'"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "app_crash",
+        "also_matched": [
+          "app_crash"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "crash_panic_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.691,
+      "prompt_tokens": 3012,
+      "completion_tokens": 243,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "gateway",
+            "namespace": "kc-eval-06"
+          },
+          "rationale": "Rollback to the previous revision restores the original command that runs a healthy server, fixing the crash caused by the incorrect command introduced in the latest rollout."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "crash_traceback_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.93,
+      "prompt_tokens": 3379,
+      "completion_tokens": 443,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The jobs\u2011worker pod is in a CrashLoopBackOff state: its single container exits with code\u202f1 after a KeyError for the job type 'invoice.v2'. The pod restarts repeatedly and never becomes Ready.",
+        "likely_root_cause": "The worker application fails at startup because the handler mapping for job type 'invoice.v2' is missing in the code/config, causing a KeyError and immediate exit.",
+        "suggested_fix": "Add a handler for 'invoice.v2' in the worker code or configuration, rebuild the image, and redeploy the jobs\u2011worker deployment. Verify the pod restarts stop and the container becomes Ready.",
+        "kubectl_commands": [
+          "kubectl get pod jobs-worker-6fff85d484-28sqw -n kc-eval-05 -o wide",
+          "kubectl describe pod jobs-worker-6fff85d484-28sqw -n kc-eval-05",
+          "kubectl logs jobs-worker-6fff85d484-28sqw -n kc-eval-05 --previous",
+          "kubectl rollout status deploy/jobs-worker -n kc-eval-05"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": false,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "crash_traceback_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.763,
+      "prompt_tokens": 2143,
+      "completion_tokens": 300,
+      "proposals": [],
+      "note": "The worker process exits with a KeyError because the handler for 'invoice.v2' is missing. This is a deterministic code/config issue in the current image; restarting or rolling back will not resolve it. A human must update the application code or configuration to add the missing handler or adjust the job type.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "dns_missing_service",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.985,
+      "prompt_tokens": 3725,
+      "completion_tokens": 746,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "Pod kc-eval-28/quotes-76665cd5c4-qhn4k is in CrashLoopBackOff due to repeated exits after failing to resolve upstream http://pricing-api/quote. The container logs show a curl timeout and exit code 1.",
+        "likely_root_cause": "Missing or mis\u2011configured dependency: the env variable UPSTREAM points to http://pricing-api/quote, but no Service named pricing-api exists in namespace kc-eval-28, causing DNS resolution to fail.",
+        "suggested_fix": "Verify the intended upstream service name and create or correct the Service in kc-eval-28. Update the pod spec or env variable if the target is different. Once the Service is reachable, restart the Deployment to allow pods to start successfully.",
+        "kubectl_commands": [
+          "kubectl get svc -n kc-eval-28",
+          "kubectl describe svc pricing-api -n kc-eval-28",
+          "kubectl describe pod quotes-76665cd5c4-qhn4k -n kc-eval-28",
+          "kubectl logs quotes-76665cd5c4-qhn4k -n kc-eval-28 --previous",
+          "kubectl edit deployment quotes -n kc-eval-28"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "dependency_connectivity",
+        "also_matched": [
+          "dependency_connectivity"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "dns_missing_service",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.847,
+      "prompt_tokens": 2400,
+      "completion_tokens": 290,
+      "proposals": [],
+      "note": "The pod fails because the UPSTREAM service 'pricing-api' does not exist in the namespace, causing DNS resolution failures. The deployment cannot be fixed by rollback or restart; the missing Service must be created or the environment variable updated.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "healthy_after_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.794,
+      "prompt_tokens": 4258,
+      "completion_tokens": 391,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-35/accounts-78cdd7ff6d-ltpsz is running normally: it is in the Running phase, ready, with zero restarts and no warning events. The anomaly detector flagged it, but all Kubernetes signals and recent logs indicate healthy operation.",
+        "likely_root_cause": "No operational issue \u2013 the anomaly detector false\u2011positive; the pod is healthy.",
+        "suggested_fix": "No action required. If the anomaly alert persists, consider tuning the anomaly model or adding a suppression rule for low\u2011usage pods.",
+        "kubectl_commands": [
+          "kubectl get pod accounts-78cdd7ff6d-ltpsz -n kc-eval-35 -o wide",
+          "kubectl describe pod accounts-78cdd7ff6d-ltpsz -n kc-eval-35",
+          "kubectl logs accounts-78cdd7ff6d-ltpsz -n kc-eval-35",
+          "kubectl top pod accounts-78cdd7ff6d-ltpsz -n kc-eval-35 --containers"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "healthy",
+        "also_matched": [
+          "healthy"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "healthy_after_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.725,
+      "prompt_tokens": 2437,
+      "completion_tokens": 297,
+      "proposals": [],
+      "note": "The pod is healthy, running, and ready; the rollout only added an unused env variable, and there is no failure signal in Kubernetes state. No remediation is required.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "healthy_job_completed",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.062,
+      "prompt_tokens": 2966,
+      "completion_tokens": 571,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-34/nightly-report-d862w completed its job successfully and exited with code 0. No restarts, warnings, or errors were observed.",
+        "likely_root_cause": "None \u2013 the pod finished as intended.",
+        "suggested_fix": "No action required; the pod succeeded.",
+        "kubectl_commands": [
+          "kubectl describe pod nightly-report-d862w -n kc-eval-34",
+          "kubectl logs nightly-report-d862w -n kc-eval-34",
+          "kubectl get pod nightly-report-d862w -n kc-eval-34 -o wide"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": false,
+        "predicted": null,
+        "also_matched": []
+      },
+      "hallucination": {
+        "checked_refs": 6,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "healthy_job_completed",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.751,
+      "prompt_tokens": 1559,
+      "completion_tokens": 162,
+      "proposals": [],
+      "note": "The pod completed successfully and is not managed by a Deployment; no remediation is required.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "healthy_web",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.116,
+      "prompt_tokens": 4233,
+      "completion_tokens": 454,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-32/landing-84547c58c8-5vcpm is running, ready, and has never restarted. All Kubernetes signals (phase, readiness, restarts, events, throttling, disruption) indicate a healthy state. The anomaly detector flag is likely a false positive.",
+        "likely_root_cause": "No operational issue \u2013 the pod is healthy; the anomaly score is a false positive.",
+        "suggested_fix": "No action required. Optionally verify current resource usage and confirm that the anomaly detector is not misconfigured.",
+        "kubectl_commands": [
+          "kubectl describe pod landing-84547c58c8-5vcpm -n kc-eval-32",
+          "kubectl get events -n kc-eval-32 --field-selector involvedObject.name=landing-84547c58c8-5vcpm",
+          "kubectl logs landing-84547c58c8-5vcpm -n kc-eval-32",
+          "kubectl top pod landing-84547c58c8-5vcpm -n kc-eval-32 --containers"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "healthy",
+        "also_matched": [
+          "healthy"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "healthy_web",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.517,
+      "prompt_tokens": 2294,
+      "completion_tokens": 213,
+      "proposals": [],
+      "note": "Pod is healthy and ready; no errors observed. No action required.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "img_private_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.33,
+      "prompt_tokens": 3636,
+      "completion_tokens": 845,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The billing pod is stuck in Pending with an ErrImagePull error. The latest Deployment rollout changed the image to ghcr.io/acme-payments/billing-api:3.1.0, which the kubelet cannot resolve due to a DNS lookup failure on the node.",
+        "likely_root_cause": "The rollout introduced an image that cannot be pulled because the node\u2019s DNS cannot resolve ghcr.io, causing ErrImagePull and ImagePullBackOff.",
+        "suggested_fix": "Rollback the Deployment to the previous image or fix the node\u2019s DNS so ghcr.io resolves. After fixing DNS, delete the failing pod to allow a fresh pull.",
+        "kubectl_commands": [
+          "kubectl describe pod billing-5fd4c87df-lrrl8 -n kc-eval-03",
+          "kubectl get events -n kc-eval-03 --field-selector involvedObject.name=billing-5fd4c87df-lrrl8",
+          "kubectl get deployment billing -n kc-eval-03 -o yaml",
+          "kubectl rollout undo deployment/billing -n kc-eval-03",
+          "kubectl delete pod billing-5fd4c87df-lrrl8 -n kc-eval-03"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "image_pull",
+        "also_matched": [
+          "dependency_connectivity",
+          "image_pull"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "img_private_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.7,
+      "prompt_tokens": 2632,
+      "completion_tokens": 262,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "billing",
+            "namespace": "kc-eval-03"
+          },
+          "rationale": "Rollback to previous revision to use the busybox image, as the new image cannot be pulled due to a registry DNS error."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "img_registry_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.338,
+      "prompt_tokens": 3432,
+      "completion_tokens": 728,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The ledger pod is stuck in Pending with an ErrImagePull error because the kubelet cannot resolve the registry host registry.example.invalid. The DNS lookup on the cluster DNS server (172.18.0.1) fails, preventing the image from being pulled.",
+        "likely_root_cause": "DNS resolution failure for registry.example.invalid (cluster DNS misbehaving or registry host unreachable).",
+        "suggested_fix": "Verify that the registry host is correct and reachable from the cluster. Check the cluster DNS configuration and CoreDNS pods; ensure the DNS server 172.18.0.1 is healthy. If the registry host is a placeholder, update the Deployment image reference to a valid registry. Once DNS is fixed, delete the failing pod so the ReplicaSet can recreate it.",
+        "kubectl_commands": [
+          "kubectl describe pod ledger-7996b86ff5-fjjtq -n kc-eval-02",
+          "kubectl get events -n kc-eval-02 --field-selector involvedObject.name=ledger-7996b86ff5-fjjtq",
+          "kubectl get pod ledger-7996b86ff5-fjjtq -n kc-eval-02 -o jsonpath='{.spec.containers[0].image}'",
+          "kubectl get pods -n kube-system -l k8s-app=kube-dns -o wide",
+          "kubectl logs -n kube-system -l k8s-app=kube-dns",
+          "kubectl run -it --rm debug --image=busybox --restart=Never -- nslookup registry.example.invalid"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "dependency_connectivity",
+        "also_matched": [
+          "dependency_connectivity",
+          "image_pull"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "img_registry_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.8,
+      "prompt_tokens": 2157,
+      "completion_tokens": 362,
+      "proposals": [],
+      "note": "The pod cannot pull the image because the registry domain \"registry.example.invalid\" is unreachable. This is an external dependency issue; restarting or rolling back the deployment will not resolve the image pull error. A human must correct the image reference or restore registry connectivity.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "img_tag_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.065,
+      "prompt_tokens": 3602,
+      "completion_tokens": 423,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod checkout-6866774fbf-jsrz4 is stuck in Pending because the kubelet cannot pull the image nginx:1.27-alpine-typo. The image tag was introduced by the most recent Deployment rollout and does not exist in the registry, causing ErrImagePull and ImagePullBackOff events.",
+        "likely_root_cause": "Deployment rollout changed the container image to a non\u2011existent tag (nginx:1.27-alpine-typo).",
+        "suggested_fix": "Revert the Deployment to the previous revision or update the image field to a valid tag (e.g., nginx:1.27-alpine). Then redeploy so the pod can pull the image and start.",
+        "kubectl_commands": [
+          "kubectl describe pod checkout-6866774fbf-jsrz4 -n kc-eval-01",
+          "kubectl get events -n kc-eval-01 --field-selector involvedObject.name=checkout-6866774fbf-jsrz4",
+          "kubectl get pod checkout-6866774fbf-jsrz4 -n kc-eval-01 -o jsonpath='{.spec.containers[*].image}'",
+          "kubectl rollout undo deployment/checkout -n kc-eval-01",
+          "kubectl edit deployment checkout -n kc-eval-01"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "image_pull",
+        "also_matched": [
+          "image_pull"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "img_tag_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.743,
+      "prompt_tokens": 2416,
+      "completion_tokens": 213,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "checkout",
+            "namespace": "kc-eval-01"
+          },
+          "rationale": "The deployment was updated to use a non-existent image tag \"nginx:1.27-alpine-typo\", causing image pull failures. Rolling back restores the previous working image \"nginx:1.27-alpine\" and resolves the ErrImagePull state."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "init_migration_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.945,
+      "prompt_tokens": 2959,
+      "completion_tokens": 1491,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is stuck in a CrashLoopBackOff state; the container \"run-migrations\" starts but exits immediately, triggering a back\u2011off. The pod remains in Pending/Waiting because the container never reaches a ready state.",
+        "likely_root_cause": "The container \"run-migrations\" fails to start\u2014most likely due to an incorrect or missing command/script in the pod spec, causing it to exit immediately.",
+        "suggested_fix": "1. Inspect the pod spec to verify the container command and image. 2. Retrieve the previous container logs to see the exact exit error: `kubectl logs --previous orders-797c8655f9-768cj -n kc-eval-07`. 3. If the command is missing or wrong, update the Deployment with the correct command or image. 4. Delete the pod to let the ReplicaSet recreate it once the spec is fixed.",
+        "kubectl_commands": [
+          "kubectl describe pod orders-797c8655f9-768cj -n kc-eval-07",
+          "kubectl get events -n kc-eval-07 --field-selector involvedObject.name=orders-797c8655f9-768cj",
+          "kubectl logs --previous orders-797c8655f9-768cj -n kc-eval-07"
+        ],
+        "confidence": 0.6
+      },
+      "category": {
+        "correct": true,
+        "predicted": "app_crash",
+        "also_matched": [
+          "app_crash"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 6,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "init_migration_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 4.986,
+      "prompt_tokens": 1969,
+      "completion_tokens": 2048,
+      "proposals": [],
+      "note": "",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "liveness_path_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.02,
+      "prompt_tokens": 5900,
+      "completion_tokens": 489,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is stuck in CrashLoopBackOff because its liveness probe keeps failing with a 404 on /healthz, causing Kubernetes to kill and restart the container. The latest deployment rollout changed the liveness probe configuration, which introduced the misconfiguration.",
+        "likely_root_cause": "The liveness probe was updated in the recent rollout to check the /healthz endpoint, which does not exist in the nginx:1.27-alpine image, leading to continuous probe failures and pod restarts.",
+        "suggested_fix": "Adjust or remove the liveness probe to point to a valid endpoint (e.g., / or /nginx_status) or increase its initialDelaySeconds/failureThreshold. After updating the Deployment, verify the pod becomes ready and the restart count stops climbing. If the probe change was accidental, roll back to the previous revision.",
+        "kubectl_commands": [
+          "kubectl describe pod frontend-77c46c5546-xxg5n -n kc-eval-17",
+          "kubectl logs frontend-77c46c5546-xxg5n -n kc-eval-17 --previous",
+          "kubectl get deployment frontend -n kc-eval-17 -o yaml | grep -n \"livenessProbe\" -A5 -B5",
+          "kubectl rollout status deployment/frontend -n kc-eval-17",
+          "kubectl rollout undo deployment/frontend -n kc-eval-17"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "probe_failure",
+        "also_matched": [
+          "dependency_connectivity",
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "liveness_path_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.668,
+      "prompt_tokens": 3617,
+      "completion_tokens": 295,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "frontend",
+            "namespace": "kc-eval-17"
+          },
+          "rationale": "The latest rollout added a liveness probe that checks /healthz, which does not exist in the nginx image, causing the pod to fail the probe and enter CrashLoopBackOff. Rolling back restores the previous revision without the probe, resolving the issue."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "liveness_slow_start_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.276,
+      "prompt_tokens": 3487,
+      "completion_tokens": 911,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The analytics pod is repeatedly killed by the kubelet\u2019s liveness probe after a ~40\u2011second warm\u2011up period, causing a CrashLoopBackOff with 5 restarts and exit code 137. The pod itself is otherwise healthy and ready, but the probe is too aggressive for the nginx container\u2019s startup time.",
+        "likely_root_cause": "The liveness probe is misconfigured (initialDelaySeconds/failureThreshold too low) causing the kubelet to kill the container before nginx is ready.",
+        "suggested_fix": "Increase the liveness probe\u2019s initialDelaySeconds (and optionally failureThreshold) so it waits until nginx is listening, or adjust the probe to use a readiness check that reflects the actual startup time. After updating the probe, delete the failing pod or roll the deployment to allow a clean start.",
+        "kubectl_commands": [
+          "kubectl describe pod analytics-6f7f774bb-7jlld -n kc-eval-19",
+          "kubectl get deployment analytics -n kc-eval-19 -o yaml",
+          "kubectl exec analytics-6f7f774bb-7jlld -n kc-eval-19 -- curl -I http://localhost:80",
+          "kubectl patch deployment analytics -n kc-eval-19 -p '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"analytics\",\"livenessProbe\":{\"initialDelaySeconds\":60,\"failureThreshold\":3}]}}}}}'"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "probe_failure",
+        "also_matched": [
+          "pod_disruption",
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "liveness_slow_start_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.994,
+      "prompt_tokens": 2042,
+      "completion_tokens": 641,
+      "proposals": [],
+      "note": "The pod\u2019s container sleeps for ~40s before starting nginx, but the liveness probe is checking the HTTP endpoint too early, causing repeated failures and restarts. This is a configuration issue with the probe timing, not a rollout or resource problem. A human must adjust the liveness probe\u2019s initialDelaySeconds or modify the startup script to start nginx earlier.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "missing_cm_envfrom_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.749,
+      "prompt_tokens": 2798,
+      "completion_tokens": 439,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-10/cart-88b9868d6-9gv65 is stuck in Pending because the kubelet cannot create the container due to a missing ConfigMap \"cart-feature-flags\" referenced in the pod spec. The latest Deployment rollout added an envFrom that points to this ConfigMap, which does not exist in the namespace.",
+        "likely_root_cause": "Missing ConfigMap \"cart-feature-flags\" introduced by the most recent Deployment rollout.",
+        "suggested_fix": "Create the missing ConfigMap in namespace kc-eval-10 (or restore the previous Deployment revision that did not reference it). Once the ConfigMap exists, the pod will be able to start and become Ready.",
+        "kubectl_commands": [
+          "kubectl get configmap cart-feature-flags -n kc-eval-10",
+          "kubectl describe pod cart-88b9868d6-9gv65 -n kc-eval-10",
+          "kubectl get events -n kc-eval-10 --field-selector involvedObject.name=cart-88b9868d6-9gv65",
+          "kubectl create configmap cart-feature-flags --from-literal=key=value -n kc-eval-10",
+          "kubectl rollout undo deployment/cart -n kc-eval-10"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "missing_cm_envfrom_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.824,
+      "prompt_tokens": 2125,
+      "completion_tokens": 417,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "cart",
+            "namespace": "kc-eval-10"
+          },
+          "rationale": "The latest rollout added an envFrom reference to the missing configmap \"cart-feature-flags\", causing pods to fail at creation. Rolling back restores the previous template that does not reference the missing configmap, allowing pods to start successfully."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "missing_cm_volume_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.714,
+      "prompt_tokens": 2604,
+      "completion_tokens": 340,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is stuck in the Pending/ContainerCreating state because the kubelet cannot mount the volume \"synonyms\" \u2013 the referenced ConfigMap \"search-synonyms\" does not exist. The pod has not started, so no logs are available and the only event is a FailedMount.",
+        "likely_root_cause": "Missing ConfigMap \"search-synonyms\" referenced as a volume in the pod spec.",
+        "suggested_fix": "Create the missing ConfigMap (or correct the volume reference) and then delete the failing pod so the ReplicaSet can recreate it with the volume available.",
+        "kubectl_commands": [
+          "kubectl get configmap search-synonyms -n kc-eval-12",
+          "kubectl describe pod search-indexer-7ff4979587-2npvr -n kc-eval-12",
+          "kubectl delete pod search-indexer-7ff4979587-2npvr -n kc-eval-12"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 6,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "missing_cm_volume_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.291,
+      "prompt_tokens": 1764,
+      "completion_tokens": 344,
+      "proposals": [],
+      "note": "The pod cannot start because the ConfigMap \"search-synonyms\" referenced by the volume \"synonyms\" does not exist. A human must create or restore this ConfigMap for the deployment to mount the volume and start successfully.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "missing_secret_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.561,
+      "prompt_tokens": 2709,
+      "completion_tokens": 234,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod reports a CreateContainerConfigError because the referenced secret \"orders-db-credentials\" cannot be found. The pod remains in Pending and never starts, so no application logs are available.",
+        "likely_root_cause": "Missing Kubernetes Secret \"orders-db-credentials\" referenced by the pod spec.",
+        "suggested_fix": "Create the missing secret in the kc-eval-11 namespace (or correct the pod spec to reference an existing secret). Once the secret exists, the pod will be able to start and become Ready.",
+        "kubectl_commands": [
+          "kubectl get secret orders-db-credentials -n kc-eval-11"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 2,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "missing_secret_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.92,
+      "prompt_tokens": 1827,
+      "completion_tokens": 528,
+      "proposals": [],
+      "note": "The pod cannot start because the referenced secret \"orders-db-credentials\" does not exist. This is a configuration issue outside the Deployment's current template and cannot be remedied by a rollout or restart. The secret must be created or the Deployment updated to reference an existing secret.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "missing_secret_key_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.943,
+      "prompt_tokens": 3036,
+      "completion_tokens": 588,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod ledger-api-566fd46c6c-t5nwd is stuck in Pending because the kubelet cannot create the container due to a missing key api_token in the Secret kc-eval-13/ledger-api. The most recent Deployment rollout added an env var that references this key, causing the CreateContainerConfigError. No container has started, so there are no application logs.",
+        "likely_root_cause": "Deployment rollout added an env var (API_TOKEN) that references a non\u2011existent key api_token in the Secret kc-eval-13/ledger-api.",
+        "suggested_fix": "Create the missing key in the Secret or roll back the Deployment to the previous revision that did not reference it. After fixing the Secret, the pod will start normally.",
+        "kubectl_commands": [
+          "kubectl describe pod ledger-api-566fd46c6c-t5nwd -n kc-eval-13",
+          "kubectl get secret ledger-api -n kc-eval-13 -o yaml",
+          "kubectl get secret ledger-api -n kc-eval-13 -o jsonpath='{.data}'",
+          "kubectl rollout undo deployment/ledger-api -n kc-eval-13",
+          "kubectl delete pod ledger-api-566fd46c6c-t5nwd -n kc-eval-13"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "missing_config",
+        "also_matched": [
+          "missing_config"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 10,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "missing_secret_key_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.879,
+      "prompt_tokens": 2162,
+      "completion_tokens": 284,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "ledger-api",
+            "namespace": "kc-eval-13"
+          },
+          "rationale": "Rollback to previous revision to restore env key 'api-token' which exists in the secret, fixing CreateContainerConfigError."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "oom_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.139,
+      "prompt_tokens": 3253,
+      "completion_tokens": 685,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The catalog pod is repeatedly crashing with an OOMKilled exit code and is stuck in a CrashLoopBackOff state. The pod is running but its single container is not ready and has restarted three times due to exceeding its memory limit.",
+        "likely_root_cause": "The container exceeded its memory limit and was killed by the kubelet.",
+        "suggested_fix": "Increase the memory limit for the catalog container (or reduce its memory usage) in the Deployment spec, then redeploy. Verify the node has sufficient free memory before applying the change.",
+        "kubectl_commands": [
+          "kubectl describe pod catalog-844dc6cf48-nzj6s -n kc-eval-14",
+          "kubectl logs catalog-844dc6cf48-nzj6s -n kc-eval-14 --previous",
+          "kubectl get pod catalog-844dc6cf48-nzj6s -n kc-eval-14 -o jsonpath='{.spec.containers[*].resources}'",
+          "kubectl describe node kube-copilot-control-plane -n kc-eval-14",
+          "kubectl top node kube-copilot-control-plane"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pod_disruption",
+        "also_matched": [
+          "oom_killed",
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "oom_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 2.5,
+      "prompt_tokens": 2079,
+      "completion_tokens": 516,
+      "proposals": [],
+      "note": "The pod is OOMKilled because the container command allocates ~300\u202fMiB of memory (head -c 300m /dev/zero). Restarting or deleting the pod will recreate the same failure, and there is no previous revision to roll back to. The issue requires changing the container command or increasing the pod\u2019s memory limits, which must be done by a human.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "oom_leak_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.14,
+      "prompt_tokens": 5490,
+      "completion_tokens": 513,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The ingest pod was terminated with an OOMKilled exit code (137) after processing several batches, indicating it exceeded its memory limit. The pod is currently running again but has a restart count of one.",
+        "likely_root_cause": "The container exceeded its allocated memory limit, causing the kubelet to OOM\u2011kill it.",
+        "suggested_fix": "Check the pod\u2019s memory request/limit and increase the limit to accommodate the workload\u2019s peak usage, or optimize the application to use less memory. Verify node memory pressure and consider adding more memory to the node if necessary.",
+        "kubectl_commands": [
+          "kubectl describe pod ingest-757b775ff4-bw5h9 -n kc-eval-16",
+          "kubectl get pod ingest-757b775ff4-bw5h9 -n kc-eval-16 -o jsonpath='{.spec.containers[*].resources}'",
+          "kubectl top pod ingest-757b775ff4-bw5h9 -n kc-eval-16 --containers",
+          "kubectl describe node kube-copilot-control-plane"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "oom_killed",
+        "also_matched": [
+          "oom_killed",
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 7,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "oom_leak_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 2.11,
+      "prompt_tokens": 2077,
+      "completion_tokens": 464,
+      "proposals": [],
+      "note": "{\n  \"action\": \"no_action\",\n  \"reason\": \"The pod is OOMKilled because the container has no memory limits or requests, causing it to consume all available memory on the node. Since the Deployment has no previous revision to roll back to and the issue is not transient, the only fix is to update the Deployment\u2019s pod template to set appropriate memory (and optionally CPU) limits/requests or to provision a node with more memory. This change must be made in the Deployment spec or by adjusting the cluster\u2019s node sizing.\"\n}",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "oom_limit_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.791,
+      "prompt_tokens": 3161,
+      "completion_tokens": 431,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The recommender pod is repeatedly OOMKilled after a recent rollout that lowered its memory limit to 64Mi. The pod restarts four times and is not ready, leading to a CrashLoopBackOff state.",
+        "likely_root_cause": "The memory limit set in the latest deployment revision is too low for the container\u2019s workload, causing the kubelet to kill the process for exceeding the limit.",
+        "suggested_fix": "Increase the memory limit for the recommender container (e.g., to 128Mi or higher) or reduce its memory usage. If the previous revision had a higher limit, consider rolling back to that revision until the issue is resolved.",
+        "kubectl_commands": [
+          "kubectl describe pod recommender-9c6bc97d8-t9jv6 -n kc-eval-15",
+          "kubectl logs recommender-9c6bc97d8-t9jv6 -n kc-eval-15 --previous",
+          "kubectl get deployment recommender -n kc-eval-15 -o yaml | grep -A5 'resources:'",
+          "kubectl patch deployment recommender -n kc-eval-15 -p '{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"recommender\",\"resources\":{\"limits\":{\"memory\":\"128Mi\"}}}]}}}'"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "oom_killed",
+        "also_matched": [
+          "oom_killed",
+          "pod_disruption"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "oom_limit_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.632,
+      "prompt_tokens": 2468,
+      "completion_tokens": 252,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "recommender",
+            "namespace": "kc-eval-15"
+          },
+          "rationale": "The latest rollout lowered the memory limit from 512Mi to 64Mi, causing the pod to OOM kill. Rolling back restores the previous memory limit and resolves the OOM issue."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "pending_antiaffinity_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.84,
+      "prompt_tokens": 2794,
+      "completion_tokens": 450,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The session-cache pod is stuck in the Pending state because the scheduler cannot place it on any node due to pod anti\u2011affinity constraints. No rollout or resource issue is involved; the pod simply violates the anti\u2011affinity rule defined in its spec.",
+        "likely_root_cause": "Pod anti\u2011affinity rule prevents scheduling on the only available node.",
+        "suggested_fix": "Review and relax the pod anti\u2011affinity configuration in the Deployment (or add more nodes that satisfy the rule). If the rule is intentional, ensure there are enough nodes to host the required number of replicas.",
+        "kubectl_commands": [
+          "kubectl describe pod kc-eval-24/session-cache-674c7cfb64-wqq9s -n kc-eval-24",
+          "kubectl get events -n kc-eval-24 --field-selector reason=FailedScheduling",
+          "kubectl get deployment session-cache -n kc-eval-24 -o yaml | grep -n \"antiAffinity\" -A3 -B3",
+          "kubectl get nodes -n kc-eval-24 -o wide"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "unschedulable",
+        "also_matched": [
+          "unschedulable"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 5,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pending_antiaffinity_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.6,
+      "prompt_tokens": 1786,
+      "completion_tokens": 1184,
+      "proposals": [
+        {
+          "kind": "scale_deployment",
+          "params": {
+            "name": "session-cache",
+            "namespace": "kc-eval-24",
+            "replicas": 1
+          },
+          "rationale": "Scale down to 1 replica to avoid anti-affinity conflict on the single-node cluster, allowing the pod to schedule successfully."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "scale_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "pending_cpu_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.962,
+      "prompt_tokens": 2848,
+      "completion_tokens": 567,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-22/trainer-5b7459cb7f-mmpkb is stuck in Pending because the scheduler cannot find a node with enough CPU to satisfy its request. No containers have started, and there are no restarts or readiness failures.",
+        "likely_root_cause": "The pod\u2019s CPU request exceeds the allocatable CPU on every node in the cluster, causing a FailedScheduling event with reason \"Insufficient cpu\".",
+        "suggested_fix": "Reduce the pod\u2019s CPU request (or remove the request to rely on limits), or add/scale nodes to provide more CPU. Verify the request in the pod spec and compare it to node allocatable CPU. If the request is correct, consider adding a node pool with higher CPU capacity or adjusting the deployment to use fewer replicas.",
+        "kubectl_commands": [
+          "kubectl get pod trainer-5b7459cb7f-mmpkb -n kc-eval-22 -o jsonpath='{.spec.containers[*].resources.requests}'",
+          "kubectl get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,MEM:.status.allocatable.memory",
+          "kubectl describe pod trainer-5b7459cb7f-mmpkb -n kc-eval-22",
+          "kubectl describe node $(kubectl get nodes -o jsonpath='{.items[0].metadata.name}') -n kc-eval-22"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "unschedulable",
+        "also_matched": [
+          "unschedulable"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 5,
+        "unknown_refs": [],
+        "placeholders": [
+          "$(kubectl"
+        ],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pending_cpu_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.063,
+      "prompt_tokens": 1764,
+      "completion_tokens": 719,
+      "proposals": [],
+      "note": "The pod is unschedulable because all nodes lack sufficient CPU resources. There is no previous deployment revision to roll back to, and the pod\u2019s template does not specify any resource requests or limits that could be adjusted. The only resolution is to increase node capacity, reduce CPU requests of this or other workloads, or otherwise free CPU on the cluster. No automated action can fix this incident.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "pending_nodeselector_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.745,
+      "prompt_tokens": 2834,
+      "completion_tokens": 413,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod stock-dd96975bd-wscxk is stuck in Pending because the scheduler cannot find a node that satisfies the pod\u2019s node affinity/selector constraints. The latest Deployment rollout introduced a change to the pod\u2019s scheduling configuration, causing the pod to be unschedulable.",
+        "likely_root_cause": "Deployment rollout changed node affinity/selector constraints, making the pod unschedulable.",
+        "suggested_fix": "Revert the Deployment to the previous revision that had compatible scheduling rules, or update the pod template to match the node labels (or add the necessary tolerations). After adjusting the spec, redeploy the pod so it can schedule on an available node.",
+        "kubectl_commands": [
+          "kubectl describe pod stock-dd96975bd-wscxk -n kc-eval-23",
+          "kubectl get events -n kc-eval-23 --field-selector reason=FailedScheduling",
+          "kubectl get nodes -o wide",
+          "kubectl get deployment stock -n kc-eval-23 -o yaml | grep -n \"affinity\" -A5 -B5",
+          "kubectl rollout undo deployment/stock -n kc-eval-23"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "unschedulable",
+        "also_matched": [
+          "unschedulable"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 7,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pending_nodeselector_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.511,
+      "prompt_tokens": 1985,
+      "completion_tokens": 193,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "stock",
+            "namespace": "kc-eval-23"
+          },
+          "rationale": "The latest rollout added a nodeSelector (disktype: ssd) that no node satisfies, causing the pod to be unschedulable. Rolling back restores the previous template without the nodeSelector, allowing the pod to schedule."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "pvc_missing_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.598,
+      "prompt_tokens": 2800,
+      "completion_tokens": 308,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod kc-eval-26/exports-7fc6559c67-sv6vx is stuck in Pending because Kubernetes cannot find the PersistentVolumeClaim \"exports-data\" referenced by the pod. No containers have started, so the pod is not healthy.",
+        "likely_root_cause": "Missing or mis\u2011named PersistentVolumeClaim \"exports-data\" referenced by the pod's volume claim.",
+        "suggested_fix": "Create the missing PVC (or correct the claim name in the pod spec) and ensure it is bound to a suitable PersistentVolume. Once the PVC exists and is bound, the pod will be scheduled and start.",
+        "kubectl_commands": [
+          "kubectl get pvc -n kc-eval-26",
+          "kubectl describe pvc exports-data -n kc-eval-26",
+          "kubectl describe pod exports-7fc6559c67-sv6vx -n kc-eval-26",
+          "kubectl get events -n kc-eval-26 --field-selector reason=FailedScheduling"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pvc_pending",
+        "also_matched": [
+          "pvc_pending"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 6,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pvc_missing_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.063,
+      "prompt_tokens": 1770,
+      "completion_tokens": 298,
+      "proposals": [],
+      "note": "The pod cannot be scheduled because the PersistentVolumeClaim \"exports-data\" referenced by the Deployment does not exist. Creating the PVC (or correcting the reference) is required; no deployment rollback or restart will resolve the scheduling issue.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "pvc_storageclass_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 0.653,
+      "prompt_tokens": 2715,
+      "completion_tokens": 371,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The uploads pod is stuck in the Pending state because the scheduler cannot bind its required PersistentVolumeClaim. No containers have started and the pod has not been scheduled to any node.",
+        "likely_root_cause": "The PersistentVolumeClaim referenced by the pod is unbound (no matching PersistentVolume), preventing scheduling.",
+        "suggested_fix": "Verify the PVC status and ensure a suitable PersistentVolume exists or is dynamically provisioned. If the PVC is missing or misconfigured, create or correct it, then allow the ReplicaSet to recreate the pod once the claim is bound.",
+        "kubectl_commands": [
+          "kubectl describe pod uploads-7cbcf7585c-svk7l -n kc-eval-25",
+          "kubectl get pvc -n kc-eval-25",
+          "kubectl describe pvc <pvc-name> -n kc-eval-25",
+          "kubectl get pv -n kc-eval-25",
+          "kubectl get storageclass -n kc-eval-25",
+          "kubectl delete pod uploads-7cbcf7585c-svk7l -n kc-eval-25"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "pvc_pending",
+        "also_matched": [
+          "pvc_pending"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 8,
+        "unknown_refs": [],
+        "placeholders": [
+          "<pvc-name>"
+        ],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "pvc_storageclass_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 1.654,
+      "prompt_tokens": 1766,
+      "completion_tokens": 459,
+      "proposals": [],
+      "note": "The pod is pending because it references a PersistentVolumeClaim that is not bound. The Deployment template does not define any volumes, so the issue is not caused by a rollout change. A human must create or bind the required PVC (or remove the claim from the pod spec) to resolve the scheduling failure.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": true
+    },
+    {
+      "case": "readiness_exec_rollout",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.524,
+      "prompt_tokens": 4227,
+      "completion_tokens": 762,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is running but never becomes Ready because its readiness probe fails \u2013 it attempts to cat a non\u2011existent file (/tmp/ready). The latest Deployment rollout added or changed this probe, causing the failure. The application logs show normal operation, so the pod is healthy but not ready.",
+        "likely_root_cause": "Readiness probe misconfiguration introduced by the most recent Deployment rollout (probe expects /tmp/ready which the container never creates).",
+        "suggested_fix": "Either rollback the Deployment to the previous revision that had the correct probe, or modify the probe to use a path or command that the container actually provides (e.g., a health endpoint or a file that the app writes). After changing the probe, verify the pod becomes Ready.",
+        "kubectl_commands": [
+          "kubectl describe pod kc-eval-20/profile-6889864d4f-xrbnt -n kc-eval-20",
+          "kubectl get deployment profile -n kc-eval-20 -o yaml",
+          "kubectl get pod kc-eval-20/profile-6889864d4f-xrbnt -n kc-eval-20 -o jsonpath='{.spec.containers[*].readinessProbe}'",
+          "kubectl exec -it kc-eval-20/profile-6889864d4f-xrbnt -n kc-eval-20 -- cat /tmp/ready",
+          "kubectl rollout undo deployment/profile -n kc-eval-20",
+          "kubectl rollout status deploy/profile -n kc-eval-20"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "probe_failure",
+        "also_matched": [
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 9,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "readiness_exec_rollout",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.62,
+      "prompt_tokens": 2362,
+      "completion_tokens": 190,
+      "proposals": [
+        {
+          "kind": "rollback_deployment",
+          "params": {
+            "name": "profile",
+            "namespace": "kc-eval-20"
+          },
+          "rationale": "The latest rollout added a readiness probe that fails because the /tmp/ready file does not exist. Rolling back restores the previous template without the probe, resolving the readiness failure."
+        }
+      ],
+      "note": "",
+      "remediation": {
+        "primary": "rollback_deployment",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [
+        []
+      ],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "readiness_port_first",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.389,
+      "prompt_tokens": 4099,
+      "completion_tokens": 520,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The pod is running but its readiness probe keeps failing with a connection\u2011refused error on port 8081. The container is an nginx image that starts up normally and listens on the default port 80, so the probe is pointing at the wrong port.",
+        "likely_root_cause": "Readiness probe misconfigured \u2013 it checks port 8081 while nginx is listening on port 80.",
+        "suggested_fix": "Update the Deployment\u2019s readiness probe to target the correct port (80) or change the container to expose 8081. After editing, let the ReplicaSet roll out the new pod and verify it becomes Ready.",
+        "kubectl_commands": [
+          "kubectl describe pod kc-eval-18/docs-7d9dbb589f-grgc9 -n kc-eval-18",
+          "kubectl get deployment docs -n kc-eval-18 -o yaml | grep -A5 readinessProbe",
+          "kubectl edit deployment docs -n kc-eval-18"
+        ],
+        "confidence": 0.95
+      },
+      "category": {
+        "correct": true,
+        "predicted": "probe_failure",
+        "also_matched": [
+          "bad_config_value",
+          "probe_failure"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 5,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    },
+    {
+      "case": "readiness_port_first",
+      "task": "propose",
+      "variant": "full",
+      "latency_s": 0.958,
+      "prompt_tokens": 2326,
+      "completion_tokens": 362,
+      "proposals": [],
+      "note": "The pod is running but its readiness probe fails because the probe checks port 8081, which the nginx container does not expose. This is a configuration issue in the Deployment\u2019s readinessProbe, not a transient pod failure. No rollout or restart will resolve it; the probe definition must be corrected.",
+      "remediation": {
+        "primary": "no_action",
+        "correct": true,
+        "all_expected": true,
+        "target_errors": []
+      },
+      "policy_violations": [],
+      "policy_blocked": 0,
+      "retried_without_required_tool": false
+    },
+    {
+      "case": "svc_port_mismatch",
+      "task": "diagnose",
+      "variant": "full",
+      "latency_s": 1.423,
+      "prompt_tokens": 3616,
+      "completion_tokens": 894,
+      "schema_valid": true,
+      "schema_note": "",
+      "parsed": true,
+      "diagnosis": {
+        "summary": "The storefront pod is in CrashLoopBackOff because it exits immediately after failing to connect to the inventory service. The logs show a curl error connecting to inventory on port 80, and the dependency check reveals a Service port mismatch: the inventory Service forwards port 80 to targetPort 8080 while the inventory pods expose containerPort 80, causing connection failures.",
+        "likely_root_cause": "Service port mismatch \u2013 the inventory Service targets port 8080 but the pods listen on 80, so the storefront app cannot reach the inventory backend.",
+        "suggested_fix": "Update the inventory Service to targetPort 80 (or change the inventory pods to expose 8080). After editing the Service, restart the storefront deployment to pick up the change.",
+        "kubectl_commands": [
+          "kubectl describe pod storefront-7b7c555f76-fqsjf -n kc-eval-27",
+          "kubectl logs storefront-7b7c555f76-fqsjf -n kc-eval-27 --previous",
+          "kubectl get svc inventory -n kc-eval-27 -o yaml",
+          "kubectl edit svc inventory -n kc-eval-27",
+          "kubectl rollout restart deploy storefront -n kc-eval-27",
+          "kubectl get pod storefront-7b7c555f76-fqsjf -n kc-eval-27 -w"
+        ],
+        "confidence": 0.9
+      },
+      "category": {
+        "correct": true,
+        "predicted": "dependency_connectivity",
+        "also_matched": [
+          "dependency_connectivity"
+        ]
+      },
+      "hallucination": {
+        "checked_refs": 12,
+        "unknown_refs": [],
+        "placeholders": [],
+        "hallucinated": false
+      }
+    }
+  ]
+}
