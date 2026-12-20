@@ -44,7 +44,59 @@ def _tool(name: str, description: str, extra: dict | None = None) -> dict:
     }
 
 
-def build_tools(config: PolicyConfig) -> list[dict]:
+NO_ACTION_TOOL = {
+    "type": "function",
+    "function": {
+        "name": NO_ACTION,
+        "description": "None of the allowed actions would fix this; a human must change code or config.",
+        "parameters": {
+            "type": "object",
+            "properties": {"reason": _REASON["reason"]},
+            "required": ["reason"],
+        },
+    },
+}
+
+
+def build_workload_tools(config: PolicyConfig, workload_kind: str) -> list[dict]:
+    """Tools for a StatefulSet or DaemonSet incident. DaemonSets cannot be scaled."""
+    wk = workload_kind
+    lower = wk.lower()
+    tools = [
+        _tool(
+            f"rollback_{lower}",
+            f"Roll the {wk} back to its previous ControllerRevision (like `kubectl rollout undo {lower}/...`). "
+            "Use when the latest rollout introduced the failure (bad image, bad command or config).",
+        ),
+        _tool(
+            f"restart_{lower}",
+            f"Rolling restart of the {wk} (like `kubectl rollout restart {lower}/...`). "
+            "Use for transient failures that fresh pods are likely to clear.",
+        ),
+    ]
+    if wk == "StatefulSet":
+        tools.append(
+            _tool(
+                "scale_statefulset",
+                f"Set the StatefulSet's replica count (allowed range {config.scale_min}-{config.scale_max}). "
+                "Use for capacity problems, not for crashing code.",
+                {"replicas": {"type": "integer", "description": "Desired replica count"}},
+            )
+        )
+    tools.append(
+        _tool(
+            "delete_pod",
+            f"Delete a single crashlooping pod so its {wk} recreates it. "
+            f"Only for one stuck pod while the rest of the {wk} is healthy.",
+        )
+    )
+    tools.append(NO_ACTION_TOOL)
+    return tools
+
+
+def build_tools(config: PolicyConfig, workload_kind: str = "Deployment") -> list[dict]:
+    if workload_kind in {"StatefulSet", "DaemonSet"}:
+        return build_workload_tools(config, workload_kind)
     return [
         _tool(
             "rollback_deployment",
@@ -87,7 +139,8 @@ for the incident below by calling the provided functions. A human reviews and
 approves every action, and a policy engine will refuse anything outside the rules.
 
 Rules:
-- Only target the incident pod or its Deployment, in the incident namespace.
+- Only target the incident pod or its own workload (Deployment, StatefulSet or
+  DaemonSet), in the incident namespace, using the action named for that kind.
 - Prefer the single least disruptive action that addresses the root cause.
 - "Changes in the latest rollout" lists every pod-template field that differs
   between the previous ReplicaSet revision and the current one (image,
@@ -132,6 +185,11 @@ Rules:
   without restarting. Restart it; do not change its probe.
 - A healthy pod, or a workload that already replaced a killed pod, needs no action.
 - If nothing allowed would help, call no_action and explain what a human should change.
+- If the incident pod belongs to a StatefulSet or DaemonSet, the rules above apply
+  the same way with the tools offered for that kind: rollback_statefulset /
+  restart_statefulset / scale_statefulset, or rollback_daemonset /
+  restart_daemonset (a DaemonSet cannot be scaled). Its revisions are
+  ControllerRevisions.
 """
 
 LOG_BUDGET_CHARS = 1500
@@ -224,9 +282,10 @@ def build_context(
         "## Logs (previous container, tail)",
         tail(logs.previous) if logs.previous is not None else "(not fetched)",
     ]
+    owner_kind = getattr(deployment, "kind", "Deployment") or "Deployment"
     if deployment is not None:
         parts += [
-            "## Owning Deployment",
+            f"## Owning {owner_kind}",
             json.dumps(
                 {
                     "name": deployment.name,
@@ -256,7 +315,9 @@ def build_context(
         if rollout:
             parts += ["## Rollout assessment", "\n".join(rollout[1:])]
     else:
-        parts.append("## Owning Deployment\n(none: the pod is not managed by a Deployment)")
+        parts.append(
+            "## Owning workload\n(none: the pod is not managed by a Deployment, StatefulSet or DaemonSet)"
+        )
     use = usage_lines(usage)
     if use:
         parts += [f"## Resource usage (Prometheus, last {usage.window})", "\n".join(use)]
@@ -306,7 +367,7 @@ class ActionProposer:
             self._client = OpenAI(base_url=self._settings.llm_base_url, api_key=key, timeout=60.0)
         return self._client
 
-    def propose(self, context: str, config: PolicyConfig) -> ProposalResult:
+    def propose(self, context: str, config: PolicyConfig, workload_kind: str = "Deployment") -> ProposalResult:
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": context},
@@ -314,7 +375,7 @@ class ActionProposer:
         kwargs = dict(
             model=self._settings.llm_model,
             messages=messages,
-            tools=build_tools(config),
+            tools=build_tools(config, workload_kind),
             tool_choice="required",
             temperature=0.0,
         )

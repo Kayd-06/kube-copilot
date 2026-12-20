@@ -100,6 +100,32 @@ class Settings(BaseSettings):
     actions_auth_max_login_failures: int = 5
     actions_auth_login_window_seconds: int = 300
 
+    # --- Multiple backend replicas ---
+    # "sqlite" (default): local SQLite file, one backend replica.
+    # "kubernetes": action records, audit log, the decision lock and failed sign-in counts
+    # live in the Kubernetes API (ConfigMaps + a Lease) in ACTIONS_COORDINATION_NAMESPACE,
+    # shared by every replica.
+    actions_store_backend: str = "sqlite"
+    # Namespace holding the shared ConfigMaps/Lease. Empty = POD_NAMESPACE, else "default".
+    actions_coordination_namespace: str = ""
+    actions_coordination_prefix: str = "kube-copilot"
+    # A replica that dies holding the lock stops blocking others after this long.
+    actions_lock_ttl_seconds: int = 60
+    actions_lock_wait_seconds: float = 20.0
+
+    def shared_actions_store(self) -> bool:
+        value = self.actions_store_backend.strip().lower()
+        if value not in {"sqlite", "kubernetes"}:
+            raise ValueError(f"ACTIONS_STORE_BACKEND must be 'sqlite' or 'kubernetes', got {value!r}")
+        return self.actions_store_backend.strip().lower() == "kubernetes"
+
+    def resolved_coordination_namespace(self) -> str:
+        if self.actions_coordination_namespace:
+            return self.actions_coordination_namespace
+        import os
+
+        return os.environ.get("POD_NAMESPACE") or "default"
+
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 

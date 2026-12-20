@@ -137,9 +137,21 @@ class ApproverAuth:
         if settings.actions_auth_secret:
             self._secret = settings.actions_auth_secret.encode("utf-8")
             self.secret_ephemeral = False
+        elif settings.shared_actions_store() and self.config_error is None:
+            # Each replica would otherwise sign with its own random secret, so a session from
+            # one replica would be rejected by the others. Fail closed instead.
+            self.config_error = (
+                "ACTIONS_AUTH_SECRET must be set when ACTIONS_STORE_BACKEND=kubernetes "
+                "(replicas share sessions only if they share the signing secret)"
+            )
+            logger.error("Approver authentication is misconfigured: %s", self.config_error)
+            self._secret = secrets.token_bytes(32)
+            self.secret_ephemeral = True
         else:
             self._secret = secrets.token_bytes(32)
             self.secret_ephemeral = True
+        # Set to a SharedLoginThrottle when replicas share state through the Kubernetes API.
+        self.shared_throttle = None
         self._failures: dict[str, list[float]] = {}
         self._lock = threading.Lock()
 
@@ -165,7 +177,15 @@ class ApproverAuth:
             self._failures.setdefault(username, []).append(self._clock())
 
     def login_blocked(self, username: str) -> bool:
+        if self.shared_throttle is not None:
+            return self.shared_throttle.blocked(username)
         return self._recent_failures(username) >= self.settings.actions_auth_max_login_failures
+
+    def _fail(self, username: str) -> None:
+        if self.shared_throttle is not None:
+            self.shared_throttle.record_failure(username)
+        else:
+            self._record_failure(username)
 
     # -------------------------------------------------------------- sessions
     def _sign(self, payload: bytes) -> str:
@@ -181,11 +201,13 @@ class ApproverAuth:
         approver = self.approvers.get(username)
         if approver is None or approver.password_hash is None:
             verify_password(password, _DUMMY_HASH)
-            self._record_failure(username)
+            self._fail(username)
             return None
         if not verify_password(password, approver.password_hash):
-            self._record_failure(username)
+            self._fail(username)
             return None
+        if self.shared_throttle is not None:
+            self.shared_throttle.clear(username)
         with self._lock:
             self._failures.pop(username, None)
         return self.issue_token(username)

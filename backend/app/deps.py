@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from app.actions.auth import ApproverAuth
 from app.actions.cluster import ActionsCluster
+from app.actions.coordination import KubernetesActionStore, LeaseLock, SharedLoginThrottle
 from app.actions.proposer import ActionProposer
 from app.actions.service import ActionService
 from app.actions.store import ActionStore
@@ -58,6 +59,26 @@ def get_lifecycle_detector() -> LifecycleDetector:
     return LifecycleDetector(get_k8s_client(), settings=get_settings())
 
 
+def _action_store(settings: Settings):
+    if settings.shared_actions_store():
+        return KubernetesActionStore(
+            get_k8s_client(), settings.resolved_coordination_namespace(), settings.actions_coordination_prefix
+        )
+    return ActionStore(settings.resolved_actions_audit_path())
+
+
+def _decision_lock(settings: Settings):
+    if settings.shared_actions_store():
+        return LeaseLock(
+            get_k8s_client(),
+            settings.resolved_coordination_namespace(),
+            f"{settings.actions_coordination_prefix}-actions-lock",
+            ttl_seconds=settings.actions_lock_ttl_seconds,
+            wait_seconds=settings.actions_lock_wait_seconds,
+        )
+    return None  # ActionService uses its own thread lock
+
+
 @lru_cache
 def get_action_service() -> ActionService:
     settings = get_settings()
@@ -65,7 +86,8 @@ def get_action_service() -> ActionService:
         settings=settings,
         cluster=ActionsCluster(get_k8s_client()),
         proposer=ActionProposer(settings=settings),
-        store=ActionStore(settings.resolved_actions_audit_path()),
+        store=_action_store(settings),
+        decision_lock=_decision_lock(settings),
         k8s=get_k8s_client(),
         lifecycle=get_lifecycle_detector(),
         scorer=get_anomaly_scorer(),
@@ -75,7 +97,17 @@ def get_action_service() -> ActionService:
 
 @lru_cache
 def get_approver_auth() -> ApproverAuth:
-    return ApproverAuth(get_settings())
+    settings = get_settings()
+    auth = ApproverAuth(settings)
+    if settings.shared_actions_store():
+        auth.shared_throttle = SharedLoginThrottle(
+            get_k8s_client(),
+            settings.resolved_coordination_namespace(),
+            settings.actions_coordination_prefix,
+            settings.actions_auth_max_login_failures,
+            settings.actions_auth_login_window_seconds,
+        )
+    return auth
 
 
 def clear_caches() -> None:

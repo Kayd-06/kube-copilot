@@ -14,9 +14,37 @@ class ActionKind(str, Enum):
     SCALE_DEPLOYMENT = "scale_deployment"
     ROLLBACK_DEPLOYMENT = "rollback_deployment"
     DELETE_POD = "delete_pod"
+    # StatefulSets and DaemonSets. The action kind names the workload kind, so policy
+    # can refuse e.g. a StatefulSet action aimed at a Deployment.
+    ROLLBACK_STATEFULSET = "rollback_statefulset"
+    RESTART_STATEFULSET = "restart_statefulset"
+    SCALE_STATEFULSET = "scale_statefulset"
+    ROLLBACK_DAEMONSET = "rollback_daemonset"
+    RESTART_DAEMONSET = "restart_daemonset"
 
 
 ALLOWED_KINDS = frozenset(k.value for k in ActionKind)
+
+
+# Which workload kind each action works on, and the operation it performs.
+WORKLOAD_KINDS = ("Deployment", "StatefulSet", "DaemonSet")
+ACTION_WORKLOAD: dict[str, str] = {
+    "restart_deployment": "Deployment",
+    "scale_deployment": "Deployment",
+    "rollback_deployment": "Deployment",
+    "restart_statefulset": "StatefulSet",
+    "scale_statefulset": "StatefulSet",
+    "rollback_statefulset": "StatefulSet",
+    "restart_daemonset": "DaemonSet",
+    "rollback_daemonset": "DaemonSet",
+}
+ACTION_OP: dict[str, str] = {
+    **{k: k.rsplit("_", 1)[0] for k in ACTION_WORKLOAD},
+    "delete_pod": "delete_pod",
+}
+RESTART_KINDS = frozenset(k for k, op in ACTION_OP.items() if op == "restart")
+SCALE_KINDS = frozenset(k for k, op in ACTION_OP.items() if op == "scale")
+ROLLBACK_KINDS = frozenset(k for k, op in ACTION_OP.items() if op == "rollback")
 
 
 class ActionStatus(str, Enum):
@@ -84,6 +112,9 @@ class ActionRecord(BaseModel):
     target: str = ""
     target_kind: str = ""
     workload: str = ""
+    # Kind of the workload the action belongs to (Deployment, StatefulSet, DaemonSet).
+    # Records written before this field existed are Deployments.
+    workload_kind: str = "Deployment"
     incident_pod: str | None = None
     rationale: str = ""
     source: str = "llm"

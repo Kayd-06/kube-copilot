@@ -12,7 +12,10 @@ from typing import Any
 
 from app.actions.cluster import ActionExecutionError, ActionsCluster
 from app.actions.models import (
+    ACTION_WORKLOAD,
     ALLOWED_KINDS,
+    ROLLBACK_KINDS,
+    SCALE_KINDS,
     EXECUTED,
     IN_FLIGHT,
     ActionDetail,
@@ -93,6 +96,7 @@ class ActionService:
         sleep: Callable[[float], None] = time.sleep,
         monotonic: Callable[[], float] = time.monotonic,
         verify_in_background: bool = True,
+        decision_lock: Any = None,
     ) -> None:
         self.settings = settings
         self.cluster = cluster
@@ -106,6 +110,9 @@ class ActionService:
         self._monotonic = monotonic
         self._verify_in_background = verify_in_background
         self._lock = threading.Lock()
+        # Across replicas (shared Kubernetes store) this is a Lease-backed lock; otherwise the
+        # thread lock above is enough.
+        self._decision_lock = decision_lock if decision_lock is not None else self._lock
 
     @property
     def policy(self) -> PolicyConfig:
@@ -157,15 +164,24 @@ class ActionService:
         events = self.k8s.get_pod_events(namespace, pod_name)
         logs = self.k8s.get_pod_logs(namespace, pod_name, pod=raw_pod)
         pod_state = self.cluster.pod_state(namespace, pod_name)
-        deployment_name = pod_state.deployment if pod_state is not None else None
-        deployment = self.cluster.deployment_state(namespace, deployment_name) if deployment_name else None
-        scope = IncidentScope(namespace=namespace, pod=pod_name, deployment=deployment_name)
+        workload_kind = (pod_state.workload_kind if pod_state is not None else None) or None
+        workload_name = pod_state.workload if pod_state is not None else None
+        if workload_name is None and pod_state is not None and pod_state.deployment:
+            workload_kind, workload_name = "Deployment", pod_state.deployment
+        deployment_name = workload_name if workload_kind == "Deployment" else None
+        if workload_name and workload_kind in {"StatefulSet", "DaemonSet"}:
+            deployment = self.cluster.workload_state(workload_kind, namespace, workload_name)
+        else:
+            deployment = self.cluster.deployment_state(namespace, deployment_name) if deployment_name else None
+        scope = IncidentScope(
+            namespace=namespace, pod=pod_name, deployment=workload_name, workload_kind=workload_kind or "Deployment"
+        )
 
         context = build_context(
-            pod, events, logs, deployment, self._signals(namespace, deployment_name),
+            pod, events, logs, deployment, self._signals(namespace, workload_name),
             usage=self._usage(namespace, pod_name), dependencies=self._dependencies(raw_pod),
         )
-        result = self.proposer.propose(context, policy)
+        result = self.proposer.propose(context, policy, workload_kind=workload_kind or "Deployment")
         records = [self._record_proposal(req, scope, source="llm") for req in result.requests]
         if not records:
             self.store.audit("no_action_proposed", "llm", None, namespace=namespace, pod=pod_name, note=result.note)
@@ -215,15 +231,21 @@ class ActionService:
         namespace = params.get("namespace") if isinstance(params.get("namespace"), str) else ""
         name = params.get("name") if isinstance(params.get("name"), str) else ""
         violations = validate(req, policy, scope)
-        target_kind = "Pod" if req.kind == ActionKind.DELETE_POD.value else "Deployment"
-        workload = name if target_kind == "Deployment" else (scope.deployment if scope else "") or ""
+        is_pod = req.kind == ActionKind.DELETE_POD.value
+        target_kind = "Pod" if is_pod else ACTION_WORKLOAD.get(req.kind, "Deployment")
+        workload = name if not is_pod else (scope.workload if scope else "") or ""
+        workload_kind = (
+            ((scope.workload_kind if scope else None) or "Deployment") if is_pod
+            else ACTION_WORKLOAD.get(req.kind, "Deployment")
+        )
         preview = None
         if not violations:
             try:
                 target = self.cluster.target_state(req.kind, params)
                 violations = validate(req, policy, scope, target)
-                if target.pod is not None and target.pod.deployment:
-                    workload = target.pod.deployment
+                if target.pod is not None and (target.pod.workload or target.pod.deployment):
+                    workload = target.pod.workload or target.pod.deployment or ""
+                    workload_kind = target.pod.workload_kind or ("Deployment" if target.pod.deployment else workload_kind)
             except Exception as exc:  # noqa: BLE001
                 violations = [f"could not read the target: {exc}"]
         if not violations:
@@ -241,6 +263,7 @@ class ActionService:
             target=name,
             target_kind=target_kind,
             workload=workload,
+            workload_kind=workload_kind,
             incident_pod=f"{scope.namespace}/{scope.pod}" if scope else None,
             rationale=req.rationale,
             source=source,
@@ -256,6 +279,22 @@ class ActionService:
             self.store.audit("proposed", source, record.id, kind=req.kind, params=params, rationale=req.rationale, diff=preview.diff if preview else "")
         return record
 
+    def _decision_guard(self):
+        """Serialize approve/reject, across threads and (with the shared store) across replicas."""
+        from contextlib import contextmanager
+
+        from app.actions.coordination import LockTimeoutError
+
+        @contextmanager
+        def guard():
+            try:
+                with self._decision_lock:
+                    yield
+            except LockTimeoutError as exc:
+                raise ActionConflictError(str(exc)) from exc
+
+        return guard()
+
     # ------------------------------------------------------------------ decide
     def _get(self, action_id: str) -> ActionRecord:
         record = self.store.get(action_id)
@@ -267,13 +306,16 @@ class ActionService:
         pod = record.target if record.kind == ActionKind.DELETE_POD.value else ""
         if record.incident_pod and record.source == "llm":
             pod = record.incident_pod.split("/", 1)[1]
-        return IncidentScope(namespace=record.namespace, pod=pod, deployment=record.workload or None)
+        return IncidentScope(
+            namespace=record.namespace, pod=pod, deployment=record.workload or None,
+            workload_kind=record.workload_kind or "Deployment",
+        )
 
     def reject(
         self, action_id: str, actor: str, comment: str | None = None, *, authenticated: bool = False,
         auth_method: str = "self_declared",
     ) -> ActionRecord:
-        with self._lock:
+        with self._decision_guard():
             record = self._get(action_id)
             if record.status != ActionStatus.PROPOSED:
                 raise ActionConflictError(f"Action is {record.status.value}; only proposed actions can be rejected")
@@ -293,7 +335,7 @@ class ActionService:
     ) -> ActionRecord:
         self._require_enabled()
         policy = self.policy
-        with self._lock:
+        with self._decision_guard():
             record = self._get(action_id)
             if record.status != ActionStatus.PROPOSED:
                 raise ActionConflictError(f"Action is {record.status.value}; only proposed actions can be approved")
@@ -348,7 +390,11 @@ class ActionService:
         return record
 
     def _check_rate_limits(self, record: ActionRecord, actor: str) -> None:
-        same = self.store.list(namespace=record.namespace, workload=record.workload, limit=500)
+        same = [
+            r
+            for r in self.store.list(namespace=record.namespace, workload=record.workload, limit=500)
+            if (r.workload_kind or "Deployment") == (record.workload_kind or "Deployment")
+        ]
         busy = [r for r in same if r.id != record.id and r.status in IN_FLIGHT]
         if busy:
             self.store.audit("rate_limited", f"human:{actor}", record.id, reason="in_flight", other=busy[0].id)
@@ -367,9 +413,9 @@ class ActionService:
 
     @staticmethod
     def _revert_plan(record: ActionRecord, before: dict) -> tuple[bool, dict | None]:
-        if record.kind == ActionKind.SCALE_DEPLOYMENT.value and isinstance(before.get("replicas"), int):
+        if record.kind in SCALE_KINDS and isinstance(before.get("replicas"), int):
             return True, {"namespace": record.namespace, "name": record.target, "replicas": before["replicas"]}
-        if record.kind == ActionKind.ROLLBACK_DEPLOYMENT.value:
+        if record.kind in ROLLBACK_KINDS:
             # Rolling back again returns to the template that was live before.
             return True, {"namespace": record.namespace, "name": record.target}
         return False, None  # a restart or a deleted pod cannot be meaningfully undone
@@ -386,7 +432,8 @@ class ActionService:
             params=dict(original.revert_params),
             rationale=f"Revert of action {original.id} requested by {actor}",
         )
-        scope = IncidentScope(namespace=original.namespace, pod="", deployment=original.workload)
+        scope = IncidentScope(namespace=original.namespace, pod="", deployment=original.workload,
+                               workload_kind=original.workload_kind or "Deployment")
         self.store.audit("revert_requested", f"human:{actor}", original.id)
         return self._record_proposal(req, scope, source="revert", reverts=original.id)
 
@@ -415,12 +462,14 @@ class ActionService:
         reason = ""
         while True:
             elapsed = self._monotonic() - start
-            state, unhealthy, restarts = self.cluster.workload_health(record.namespace, record.workload)
+            state, unhealthy, restarts = self.cluster.workload_health(
+                record.namespace, record.workload, record.workload_kind or "Deployment"
+            )
             restarted = [p for p, n in restarts.items() if n > last_restarts.get(p, n)]
             last_restarts = restarts
             if state is None:
                 healthy = False
-                reason = "Deployment disappeared"
+                reason = f"{record.workload_kind or 'Deployment'} disappeared"
                 sample = VerificationSample(t=round(elapsed, 1), desired=0, ready=0, available=0, updated=0, healthy=False)
             else:
                 healthy = (

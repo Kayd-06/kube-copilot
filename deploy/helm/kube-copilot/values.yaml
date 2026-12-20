@@ -186,6 +186,15 @@ actions:
     # sessions end when the backend restarts.
     signingSecret: ""
     tokenTtlSeconds: 28800
+  # Shared state for running more than one backend replica with actions enabled.
+  # When enabled, action records, the audit log, the decision lock (in-flight,
+  # cooldown, hourly cap) and failed sign-in counts are kept in the Kubernetes API
+  # (ConfigMaps and a Lease in the release namespace) instead of a per-pod SQLite
+  # file, and ACTIONS_AUTH_SECRET is required so sessions work on every replica.
+  # If no signing secret is configured, the chart generates one and keeps it
+  # across upgrades.
+  sharedState:
+    enabled: false
   # SQLite audit log at /data/actions.sqlite. Without persistence it lives in
   # an emptyDir and is lost when the pod is replaced.
   audit:

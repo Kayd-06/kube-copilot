@@ -59,7 +59,7 @@ spec:
             {{- end }}
             {{- $a := .Values.actions.approverAuth }}
             {{- $authSecret := $a.existingSecret }}
-            {{- if and (not $authSecret) (or $a.approvers $a.signingSecret) }}
+            {{- if and (not $authSecret) (or $a.approvers $a.signingSecret .Values.actions.sharedState.enabled) }}
             {{- $authSecret = printf "%s-approver-auth" (include "kube-copilot.fullname" .) }}
             {{- end }}
             {{- if $authSecret }}
@@ -78,6 +78,16 @@ spec:
             {{- end }}
             {{- with .Values.backend.extraEnv }}
             {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- if .Values.actions.sharedState.enabled }}
+            - name: ACTIONS_STORE_BACKEND
+              value: kubernetes
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: ACTIONS_COORDINATION_PREFIX
+              value: {{ include "kube-copilot.fullname" . | quote }}
             {{- end }}
           volumeMounts:
             - name: actions-data

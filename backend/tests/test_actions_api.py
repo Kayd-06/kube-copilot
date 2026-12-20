@@ -64,7 +64,7 @@ class FakeCluster:
             self.replicas = params["replicas"]
         return before, {"replicas": self.replicas}
 
-    def workload_health(self, namespace, deployment):
+    def workload_health(self, namespace, deployment, kind="Deployment"):
         ready, unhealthy = self.health_script.pop(0) if self.health_script else (self.replicas, [])
         state = DeploymentState(namespace=namespace, name=deployment, replicas=self.replicas, ready=ready,
                                 available=ready, updated=self.replicas)
@@ -76,7 +76,7 @@ class FakeProposer:
         self.calls = calls
         self.contexts = []
 
-    def propose(self, context, config):
+    def propose(self, context, config, workload_kind="Deployment"):
         self.contexts.append(context)
         return parse_tool_calls(self.calls)
 
