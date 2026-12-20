@@ -9,6 +9,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- **Safe actions for StatefulSets and DaemonSets.** New actions `rollback_statefulset`, `restart_statefulset`, `scale_statefulset` (bounded like Deployments), `rollback_daemonset` and `restart_daemonset`; DaemonSets cannot be scaled. Rollbacks restore the pod template of the previous ControllerRevision. `delete_pod` now also accepts crashlooping pods owned by a StatefulSet or DaemonSet. The LLM is offered only the tools for the incident pod's workload kind, and policy blocks an action aimed at another kind, another workload, a denied namespace, a workload using `updateStrategy: OnDelete` (restart/rollback) or a partitioned StatefulSet. Dry run, authenticated approval, verification, audit log, cooldowns and revert work as for Deployments. Action records gain `workload_kind`. The Helm actions Role adds `get/patch statefulsets,daemonsets`, `get/patch statefulsets/scale` and `get/list controllerrevisions`, only when `actions.enabled=true`.
+
+### Added
+
 - **Approver authentication for safe actions**, on by default (`ACTIONS_APPROVER_AUTH_REQUIRED=true`). Approvers are configured accounts (`ACTIONS_APPROVERS` or `ACTIONS_APPROVERS_FILE`) with PBKDF2-SHA256 password hashes and/or hashed API tokens; `POST /auth/login` returns an HMAC-SHA256 signed bearer token and `GET /auth/me` returns the signed-in approver. Approve and reject return 401 without a valid token, and 503 when no approvers are configured. The audit log records `approver:<username>` with `authenticated: true` instead of a self-declared name. Failed sign-ins are throttled per username. `python -m app.actions.auth_cli` creates password hashes, API tokens and signing secrets. The dashboard asks approvers to sign in instead of typing a name. Helm: `actions.approverAuth.*`. Setting `ACTIONS_APPROVER_AUTH_REQUIRED=false` restores the old self-declared name and is documented as insecure.
 
 ### Fixed (from the LLM eval, v4 fixes)

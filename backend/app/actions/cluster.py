@@ -12,7 +12,12 @@ from typing import Any
 from kubernetes import client
 from kubernetes.client import ApiException
 
-from app.actions.models import ActionKind, Preview
+from app.actions.models import (
+    ACTION_OP,
+    ACTION_WORKLOAD,
+    ActionKind,
+    Preview,
+)
 from app.actions.policy import DeploymentState, PodState, TargetState
 from app.k8s_client import K8sClient, K8sUnavailableError, diagnose_reason
 
@@ -20,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 REVISION_ANNOTATION = "deployment.kubernetes.io/revision"
 RESTARTED_AT = "kubectl.kubernetes.io/restartedAt"
+CONTROLLER_REVISION_HASH = "controller-revision-hash"
 
 
 class ActionExecutionError(Exception):
@@ -37,6 +43,13 @@ def template_summary(template) -> dict[str, Any]:
     """The parts of a pod template a reviewer cares about."""
     if template is None:
         return {}
+    if isinstance(template, dict):  # a ControllerRevision stores the template as JSON
+        meta = template.get("metadata") or {}
+        containers = [
+            {"name": c.get("name"), "image": c.get("image"), "command": c.get("command"), "args": c.get("args")}
+            for c in ((template.get("spec") or {}).get("containers") or [])
+        ]
+        return {"annotations": dict(meta.get("annotations") or {}), "containers": containers}
     meta = template.metadata
     annotations = dict((meta.annotations or {}) if meta else {})
     containers = []
@@ -158,6 +171,38 @@ def deployment_summary(dep) -> dict[str, Any]:
     }
 
 
+def _strategy(spec) -> tuple[str | None, int | None]:
+    strategy = getattr(spec, "update_strategy", None)
+    if strategy is None:
+        return None, None
+    rolling = getattr(strategy, "rolling_update", None)
+    partition = getattr(rolling, "partition", None) if rolling is not None else None
+    return strategy.type, (int(partition) if partition is not None else None)
+
+
+def workload_summary(kind: str, obj) -> dict[str, Any]:
+    """Replicas/revision/template summary of a Deployment, StatefulSet or DaemonSet."""
+    if kind == "Deployment":
+        return deployment_summary(obj)
+    spec, status = obj.spec, obj.status
+    if kind == "StatefulSet":
+        replicas = spec.replicas if spec and spec.replicas is not None else 1
+    else:
+        replicas = status.desired_number_scheduled if status else None
+    out = {
+        "kind": kind,
+        "replicas": replicas,
+        "revision": status.update_revision if status else None,
+        "template": template_summary(spec.template if spec else None),
+    }
+    strategy, partition = _strategy(spec) if spec else (None, None)
+    if strategy:
+        out["update_strategy"] = strategy
+    if partition:
+        out["partition"] = partition
+    return out
+
+
 def render_diff(before: dict[str, Any], after: dict[str, Any]) -> str:
     a = json.dumps(before, indent=2, sort_keys=True, default=str).splitlines()
     b = json.dumps(after, indent=2, sort_keys=True, default=str).splitlines()
@@ -248,14 +293,18 @@ class ActionsCluster:
             raise K8sUnavailableError(f"Could not read pod {namespace}/{name}: {exc.reason}") from exc
         controller = next((ref for ref in (pod.metadata.owner_references or []) if ref.controller), None)
         deployment = None
+        workload_kind = workload = None
         if controller is not None and controller.kind == "ReplicaSet":
             try:
                 rs = apps.read_namespaced_replica_set(controller.name, namespace)
                 owner = next((ref for ref in (rs.metadata.owner_references or []) if ref.controller), None)
                 if owner is not None and owner.kind == "Deployment":
                     deployment = owner.name
+                    workload_kind, workload = "Deployment", owner.name
             except ApiException as exc:
                 logger.info("Could not read ReplicaSet %s/%s: %s", namespace, controller.name, exc.reason)
+        elif controller is not None and controller.kind in {"StatefulSet", "DaemonSet"}:
+            workload_kind, workload = controller.kind, controller.name
         looping, restarts, reason = is_crashlooping(pod)
         return PodState(
             namespace=namespace,
@@ -266,7 +315,106 @@ class ActionsCluster:
             crashlooping=looping,
             restart_count=restarts,
             reason=reason,
+            workload_kind=workload_kind,
+            workload=workload,
         )
+
+    def _read_workload(self, apps: client.AppsV1Api, kind: str, namespace: str, name: str):
+        readers = {
+            "Deployment": "read_namespaced_deployment",
+            "StatefulSet": "read_namespaced_stateful_set",
+            "DaemonSet": "read_namespaced_daemon_set",
+        }
+        try:
+            return getattr(apps, readers[kind])(name, namespace)
+        except ApiException as exc:
+            if exc.status == 404:
+                return None
+            raise K8sUnavailableError(f"Could not read {kind} {namespace}/{name}: {exc.reason}") from exc
+
+    def _controller_revisions(self, apps: client.AppsV1Api, obj) -> list:
+        """ControllerRevisions owned by this StatefulSet/DaemonSet, oldest first."""
+        selector = ",".join(f"{k}={v}" for k, v in (obj.spec.selector.match_labels or {}).items())
+        items = apps.list_namespaced_controller_revision(obj.metadata.namespace, label_selector=selector).items or []
+        uid = obj.metadata.uid
+        owned = [
+            cr
+            for cr in items
+            if any(ref.uid == uid and ref.controller for ref in (cr.metadata.owner_references or []))
+        ]
+        return sorted(owned, key=lambda cr: int(cr.revision or 0))
+
+    @staticmethod
+    def _revision_template(cr) -> dict[str, Any] | None:
+        data = cr.data
+        if hasattr(data, "to_dict"):
+            data = data.to_dict()
+        if not isinstance(data, dict):
+            return None
+        template = (data.get("spec") or {}).get("template")
+        return copy.deepcopy(template) if isinstance(template, dict) else None
+
+    def _revision_history(self, apps, obj) -> tuple[Any, Any, int | None, int | None]:
+        """(current template, previous template, current revision number, previous revision number)."""
+        revisions = self._controller_revisions(apps, obj)
+        update_name = obj.status.update_revision if obj.status else None
+        current = next((cr for cr in revisions if cr.metadata.name == update_name), None)
+        if current is None and revisions:
+            current = revisions[-1]
+        if current is None:
+            return obj.spec.template, None, None, None
+        older = [cr for cr in revisions if int(cr.revision or 0) < int(current.revision or 0)]
+        prev = older[-1] if older else None
+        return (
+            obj.spec.template,
+            self._revision_template(prev) if prev is not None else None,
+            int(current.revision),
+            int(prev.revision) if prev is not None else None,
+        )
+
+    def apps_workload_state(self, kind: str, namespace: str, name: str) -> DeploymentState | None:
+        """Live state of a StatefulSet or DaemonSet, including its previous ControllerRevision."""
+        _, apps = self._apis()
+        obj = self._read_workload(apps, kind, namespace, name)
+        if obj is None:
+            return None
+        _, prev_template, revision, previous = self._revision_history(apps, obj)
+        status, spec = obj.status, obj.spec
+        strategy, partition = _strategy(spec)
+        if kind == "StatefulSet":
+            replicas = int(spec.replicas if spec.replicas is not None else 1)
+            ready = int(status.ready_replicas or 0) if status else 0
+            available = int(status.available_replicas or 0) if status else 0
+            updated = int(status.updated_replicas or 0) if status else 0
+        else:
+            replicas = int(status.desired_number_scheduled or 0) if status else 0
+            ready = int(status.number_ready or 0) if status else 0
+            available = int(status.number_available or 0) if status else 0
+            updated = int(status.updated_number_scheduled or 0) if status else 0
+        return DeploymentState(
+            namespace=namespace,
+            name=name,
+            replicas=replicas,
+            ready=ready,
+            available=available,
+            updated=updated,
+            generation=int(obj.metadata.generation or 0),
+            observed_generation=int(status.observed_generation or 0) if status else 0,
+            revision=revision,
+            previous_revision=previous,
+            summary=workload_summary(kind, obj),
+            previous_summary=template_summary(prev_template) if prev_template is not None else None,
+            template_diff=template_diff(prev_template, spec.template) if prev_template is not None else None,
+            template_refs=template_refs(spec.template),
+            kind=kind,
+            update_strategy=strategy,
+            partition=partition,
+        )
+
+    def workload_state(self, kind: str, namespace: str, name: str) -> DeploymentState | None:
+        if kind == "Deployment":
+            return self.deployment_state(namespace, name)
+        return self.apps_workload_state(kind, namespace, name)
 
     def target_state(self, kind: str, params: dict[str, Any]) -> TargetState:
         namespace, name = params.get("namespace"), params.get("name")
@@ -274,24 +422,24 @@ class ActionsCluster:
             return TargetState()
         if kind == ActionKind.DELETE_POD.value:
             return TargetState(pod=self.pod_state(namespace, name))
-        return TargetState(deployment=self.deployment_state(namespace, name))
+        return TargetState(deployment=self.workload_state(ACTION_WORKLOAD.get(kind, "Deployment"), namespace, name))
 
     def workload_health(
-        self, namespace: str, deployment: str
+        self, namespace: str, workload: str, kind: str = "Deployment"
     ) -> tuple[DeploymentState | None, list[str], dict[str, int]]:
-        """Deployment status, its unhealthy pods (crashloop, image pull...) and restart counts per pod."""
+        """Workload status, its unhealthy pods (crashloop, image pull...) and restart counts per pod."""
         core, apps = self._apis()
-        state = self.deployment_state(namespace, deployment)
+        state = self.workload_state(kind, namespace, workload)
         if state is None:
             return None, [], {}
-        dep = apps.read_namespaced_deployment(deployment, namespace)
-        selector = ",".join(f"{k}={v}" for k, v in (dep.spec.selector.match_labels or {}).items())
+        obj = self._read_workload(apps, kind, namespace, workload)
+        selector = ",".join(f"{k}={v}" for k, v in (obj.spec.selector.match_labels or {}).items())
         pods = core.list_namespaced_pod(namespace, label_selector=selector).items or []
         unhealthy = []
         restarts: dict[str, int] = {}
         for pod in pods:
             if pod.metadata.deletion_timestamp is not None:
-                continue  # terminating pods from the old ReplicaSet
+                continue  # terminating pods from the old revision
             bad, reason, _ = diagnose_reason(pod)
             looping, count, _ = is_crashlooping(pod)
             restarts[pod.metadata.name] = count
@@ -311,8 +459,14 @@ class ActionsCluster:
                 before = {"pod": name, "phase": pod.status.phase if pod.status else None, "exists": True}
                 core.delete_namespaced_pod(name, namespace, dry_run=dry)
                 owner = next((ref.name for ref in (pod.metadata.owner_references or []) if ref.controller), None)
-                after = {"pod": name, "exists": False, "recreated_by": f"ReplicaSet/{owner}"}
+                owner_kind = next(
+                    (ref.kind for ref in (pod.metadata.owner_references or []) if ref.controller), "ReplicaSet"
+                )
+                after = {"pod": name, "exists": False, "recreated_by": f"{owner_kind}/{owner}"}
                 return before, after
+
+            if ACTION_WORKLOAD.get(kind) in {"StatefulSet", "DaemonSet"}:
+                return self._apply_apps_workload(apps, kind, params, dry)
 
             dep = apps.read_namespaced_deployment(name, namespace)
             before = deployment_summary(dep)
@@ -349,6 +503,48 @@ class ActionsCluster:
             except (TypeError, ValueError, AttributeError):
                 pass
             raise ActionExecutionError(f"Kubernetes API refused the {kind}: {detail}") from exc
+        raise ActionExecutionError(f"unsupported action {kind}")
+
+    def _apply_apps_workload(
+        self, apps: client.AppsV1Api, kind: str, params: dict[str, Any], dry: str | None
+    ) -> tuple[dict, dict]:
+        """Restart, scale or roll back a StatefulSet, or restart or roll back a DaemonSet."""
+        wk = ACTION_WORKLOAD[kind]
+        op = ACTION_OP[kind]
+        namespace, name = params["namespace"], params["name"]
+        obj = self._read_workload(apps, wk, namespace, name)
+        if obj is None:
+            raise ActionExecutionError(f"{wk} {namespace}/{name} was not found")
+        before = workload_summary(wk, obj)
+        patchers = {
+            "StatefulSet": apps.patch_namespaced_stateful_set,
+            "DaemonSet": apps.patch_namespaced_daemon_set,
+        }
+        if op == "restart":
+            stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            body = {"spec": {"template": {"metadata": {"annotations": {RESTARTED_AT: stamp}}}}}
+            result = patchers[wk](name, namespace, body, dry_run=dry)
+            return before, workload_summary(wk, result)
+        if op == "scale":
+            body = {"spec": {"replicas": int(params["replicas"])}}
+            result = apps.patch_namespaced_stateful_set_scale(name, namespace, body, dry_run=dry)
+            after = copy.deepcopy(before)
+            after["replicas"] = result.spec.replicas
+            return before, after
+        if op == "rollback":
+            _, prev_template, _, prev_revision = self._revision_history(apps, obj)
+            if prev_template is None:
+                raise ActionExecutionError("no previous ControllerRevision to roll back to")
+            template = copy.deepcopy(prev_template)
+            labels = (template.get("metadata") or {}).get("labels") or {}
+            labels.pop(CONTROLLER_REVISION_HASH, None)
+            # Same as `kubectl rollout undo`: put the previous revision's template back.
+            patch = [{"op": "replace", "path": "/spec/template", "value": template}]
+            result = patchers[wk](name, namespace, patch, dry_run=dry)
+            after = workload_summary(wk, result)
+            if dry == "All":
+                after["revision"] = f"new revision with the template of revision {prev_revision}"
+            return before, after
         raise ActionExecutionError(f"unsupported action {kind}")
 
     def preview(self, kind: str, params: dict[str, Any]) -> Preview:

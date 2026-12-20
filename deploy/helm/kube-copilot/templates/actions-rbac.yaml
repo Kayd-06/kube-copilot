@@ -11,9 +11,12 @@
 {{- fail (printf "actions.namespaces must not include denied namespace %q" $ns) }}
 {{- end }}
 ---
-# Write access for safe actions, scoped to one namespace. Only what the four
-# allowed actions need: rollout restart / rollback (patch deployments),
-# scale (patch deployments/scale), delete a crashlooping pod (delete pods).
+# Access for safe actions, scoped to one namespace. Only what the allowed
+# actions need: rollout restart / rollback (patch deployments, statefulsets,
+# daemonsets), scale (patch deployments/scale, statefulsets/scale), delete a
+# crashlooping pod (delete pods). StatefulSets and DaemonSets also need reads:
+# get statefulsets/daemonsets for their state, get/list controllerrevisions to
+# find the previous revision for a rollback.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -28,6 +31,15 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments/scale"]
     verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets", "daemonsets"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["controllerrevisions"]
+    verbs: ["get", "list"]
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["delete"]

@@ -115,21 +115,21 @@ export function statusTone(status: ActionStatus): string {
   }
 }
 
-export function describeAction(a: Pick<ActionRecord, "kind" | "params">): string {
+export function describeAction(a: Pick<ActionRecord, "kind" | "params"> & { target_kind?: string }): string {
   const ns = String(a.params.namespace ?? "?");
   const name = String(a.params.name ?? "?");
-  switch (a.kind) {
-    case "rollback_deployment":
-      return `Roll back deployment ${ns}/${name} to its previous revision`;
-    case "restart_deployment":
-      return `Rolling restart of deployment ${ns}/${name}`;
-    case "scale_deployment":
-      return `Scale deployment ${ns}/${name} to ${String(a.params.replicas)} replicas`;
-    case "delete_pod":
-      return `Delete crashlooping pod ${ns}/${name} (its ReplicaSet recreates it)`;
-    default:
-      return `${a.kind || "(empty)"} — not an allowed action`;
+  const [op, kind] = a.kind.includes("_") ? [a.kind.slice(0, a.kind.indexOf("_")), a.kind.slice(a.kind.indexOf("_") + 1)] : ["", ""];
+  const nouns: Record<string, string> = { deployment: "deployment", statefulset: "statefulset", daemonset: "daemonset" };
+  const noun = nouns[kind];
+  if (noun && op === "rollback") return `Roll back ${noun} ${ns}/${name} to its previous revision`;
+  if (noun && op === "restart") return `Rolling restart of ${noun} ${ns}/${name}`;
+  if (noun && op === "scale") return `Scale ${noun} ${ns}/${name} to ${String(a.params.replicas)} replicas`;
+  if (a.kind === "delete_pod") {
+    const owner =
+      a.target_kind === "Pod" || !a.target_kind ? "its controller" : `its ${a.target_kind}`;
+    return `Delete crashlooping pod ${ns}/${name} (${owner} recreates it)`;
   }
+  return `${a.kind || "(empty)"} — not an allowed action`;
 }
 
 function DiffView({ diff }: { diff: string }) {
