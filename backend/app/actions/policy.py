@@ -10,7 +10,15 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.actions.models import ALLOWED_KINDS, ActionKind, ActionRequest
+from app.actions.models import (
+    ACTION_OP,
+    ACTION_WORKLOAD,
+    ALLOWED_KINDS,
+    ROLLBACK_KINDS,
+    SCALE_KINDS,
+    ActionKind,
+    ActionRequest,
+)
 from app.config import Settings
 
 # Refused even if someone lists it as allowed.
@@ -24,7 +32,15 @@ PARAMS: dict[str, frozenset[str]] = {
     ActionKind.SCALE_DEPLOYMENT.value: frozenset({"namespace", "name", "replicas"}),
     ActionKind.ROLLBACK_DEPLOYMENT.value: frozenset({"namespace", "name"}),
     ActionKind.DELETE_POD.value: frozenset({"namespace", "name"}),
+    ActionKind.ROLLBACK_STATEFULSET.value: frozenset({"namespace", "name"}),
+    ActionKind.RESTART_STATEFULSET.value: frozenset({"namespace", "name"}),
+    ActionKind.SCALE_STATEFULSET.value: frozenset({"namespace", "name", "replicas"}),
+    ActionKind.ROLLBACK_DAEMONSET.value: frozenset({"namespace", "name"}),
+    ActionKind.RESTART_DAEMONSET.value: frozenset({"namespace", "name"}),
 }
+
+# Pod controllers whose pods are recreated when deleted.
+DELETABLE_CONTROLLERS = {"ReplicaSet": "Deployment", "StatefulSet": "StatefulSet", "DaemonSet": "DaemonSet"}
 
 
 def _csv(value: str) -> frozenset[str]:
@@ -62,15 +78,25 @@ class PolicyConfig:
 
 @dataclass(frozen=True)
 class IncidentScope:
-    """The incident the proposal is for. Actions may only touch this pod or its Deployment."""
+    """The incident the proposal is for. Actions may only touch this pod or its own workload.
+
+    `deployment` is the workload name (kept for older callers); `workload_kind` says which kind it is.
+    """
 
     namespace: str
     pod: str
     deployment: str | None
+    workload_kind: str | None = "Deployment"
+
+    @property
+    def workload(self) -> str | None:
+        return self.deployment
 
 
 @dataclass(frozen=True)
 class DeploymentState:
+    """Live state of a workload. Despite the name it also describes StatefulSets and DaemonSets."""
+
     namespace: str
     name: str
     replicas: int
@@ -87,6 +113,11 @@ class DeploymentState:
     template_diff: list[str] | None = None
     # ConfigMaps/Secrets/PVCs the current template references.
     template_refs: dict[str, list[str]] | None = None
+    kind: str = "Deployment"
+    # spec.updateStrategy.type (StatefulSet/DaemonSet): RollingUpdate or OnDelete.
+    update_strategy: str | None = None
+    # StatefulSet spec.updateStrategy.rollingUpdate.partition.
+    partition: int | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +130,8 @@ class PodState:
     crashlooping: bool
     restart_count: int
     reason: str | None = None
+    workload_kind: str | None = None  # Deployment, StatefulSet or DaemonSet that ultimately owns the pod
+    workload: str | None = None  # its name
 
 
 @dataclass(frozen=True)
@@ -132,7 +165,7 @@ def validate_shape(request: ActionRequest, config: PolicyConfig) -> list[str]:
         if ns_violation:
             violations.append(ns_violation)
 
-    if request.kind == ActionKind.SCALE_DEPLOYMENT.value and "replicas" in params:
+    if request.kind in SCALE_KINDS and "replicas" in params:
         replicas = params["replicas"]
         if isinstance(replicas, bool) or not isinstance(replicas, int):
             violations.append(f"'replicas' must be an integer, got {replicas!r}")
@@ -144,7 +177,7 @@ def validate_shape(request: ActionRequest, config: PolicyConfig) -> list[str]:
 
 
 def validate_scope(request: ActionRequest, scope: IncidentScope | None) -> list[str]:
-    """The LLM may only act on the incident's own pod or Deployment."""
+    """The LLM may only act on the incident's own pod or workload, with the action for that workload kind."""
     if scope is None:
         return []
     namespace = request.params.get("namespace")
@@ -155,10 +188,21 @@ def validate_scope(request: ActionRequest, scope: IncidentScope | None) -> list[
         if name != scope.pod:
             return [f"delete_pod may only target the incident pod '{scope.pod}', not '{name}'"]
         return []
-    if scope.deployment is None:
-        return [f"pod '{scope.pod}' is not managed by a Deployment, so Deployment actions are not allowed"]
-    if name != scope.deployment:
-        return [f"target Deployment '{name}' is not the incident's Deployment '{scope.deployment}'"]
+    wanted = ACTION_WORKLOAD.get(request.kind)
+    if scope.workload is None:
+        return [
+            f"pod '{scope.pod}' is not managed by a Deployment, StatefulSet or DaemonSet, "
+            "so workload actions are not allowed"
+        ]
+    owner_kind = scope.workload_kind or "Deployment"
+    if wanted != owner_kind:
+        allowed = sorted(k for k, w in ACTION_WORKLOAD.items() if w == owner_kind)
+        return [
+            f"{request.kind} acts on a {wanted}, but pod '{scope.pod}' belongs to {owner_kind} "
+            f"'{scope.workload}'; use one of: {', '.join(allowed)}"
+        ]
+    if name != scope.workload:
+        return [f"target {owner_kind} '{name}' is not the incident's {owner_kind} '{scope.workload}'"]
     return []
 
 
@@ -173,23 +217,44 @@ def validate_target(request: ActionRequest, target: TargetState) -> list[str]:
         violations = []
         if pod.controller_kind is None:
             violations.append("pod has no controller; deleting it would not bring it back")
-        elif pod.controller_kind != "ReplicaSet" or pod.deployment is None:
-            violations.append(
-                f"pod is controlled by {pod.controller_kind} '{pod.controller_name}', "
-                "only Deployment-managed pods may be deleted"
-            )
+        elif pod.controller_kind not in DELETABLE_CONTROLLERS or (
+            pod.controller_kind == "ReplicaSet" and pod.deployment is None
+        ):
+            owner = f"{pod.controller_kind} '{pod.controller_name}'"
+            if pod.controller_kind == "ReplicaSet":
+                violations.append(f"pod is controlled by {owner}, which is not owned by a Deployment; "
+                                  "only pods of a Deployment, StatefulSet or DaemonSet may be deleted")
+            else:
+                violations.append(
+                    f"pod is controlled by {owner}; only pods of a Deployment, StatefulSet or DaemonSet may be deleted"
+                )
         if not pod.crashlooping:
             violations.append("pod is not crashlooping; delete_pod is only for a stuck crashlooping pod")
         return violations
 
     dep = target.deployment
+    wk = ACTION_WORKLOAD.get(kind, "Deployment")
     if dep is None:
-        return [f"Deployment '{params.get('namespace')}/{params.get('name')}' was not found"]
-    if kind == ActionKind.SCALE_DEPLOYMENT.value:
+        return [f"{wk} '{params.get('namespace')}/{params.get('name')}' was not found"]
+    if dep.kind != wk:
+        return [f"'{params.get('name')}' is a {dep.kind}, not a {wk}"]
+    op = ACTION_OP.get(kind)
+    if op in {"restart", "rollback"} and wk in {"StatefulSet", "DaemonSet"} and dep.update_strategy == "OnDelete":
+        return [
+            f"{wk} uses the OnDelete update strategy: a {op} only changes the template and no pod is "
+            "replaced until someone deletes it, so it would not take effect"
+        ]
+    if op in {"restart", "rollback"} and wk == "StatefulSet" and (dep.partition or 0) > 0:
+        return [
+            f"StatefulSet has rollingUpdate.partition={dep.partition}: a {op} would only reach pods with an "
+            "ordinal at or above the partition, leaving the others on the old template"
+        ]
+    if kind in SCALE_KINDS:
         if params.get("replicas") == dep.replicas:
-            return [f"Deployment already has {dep.replicas} replicas; scaling is a no-op"]
-    if kind == ActionKind.ROLLBACK_DEPLOYMENT.value and dep.previous_revision is None:
-        return ["Deployment has no previous revision to roll back to"]
+            return [f"{wk} already has {dep.replicas} replicas; scaling is a no-op"]
+    if kind in ROLLBACK_KINDS and dep.previous_revision is None:
+        history = "previous revision" if wk == "Deployment" else "previous ControllerRevision"
+        return [f"{wk} has no {history} to roll back to"]
     return []
 
 

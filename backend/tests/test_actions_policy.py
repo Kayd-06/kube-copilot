@@ -136,10 +136,22 @@ def test_delete_bare_pod_refused():
     assert any("no controller" in x for x in v)
 
 
-def test_delete_statefulset_pod_refused():
+def test_delete_statefulset_pod_allowed_when_crashlooping():
+    # StatefulSet and DaemonSet pods are recreated by their controller, like Deployment pods.
     r = req("delete_pod", namespace="copilot-demo", name="web-abc-12345")
-    v = validate(r, CFG, SCOPE, TargetState(pod=_pod(controller_kind="StatefulSet", controller_name="db", deployment=None)))
-    assert any("only Deployment-managed" in x for x in v)
+    for kind in ("StatefulSet", "DaemonSet"):
+        pod = _pod(controller_kind=kind, controller_name="db", deployment=None)
+        assert validate(r, CFG, SCOPE, TargetState(pod=pod)) == []
+
+
+def test_delete_pod_of_other_controllers_refused():
+    r = req("delete_pod", namespace="copilot-demo", name="web-abc-12345")
+    for kind in ("Job", "Node", "CronJob"):
+        pod = _pod(controller_kind=kind, controller_name="job", deployment=None)
+        v = validate(r, CFG, SCOPE, TargetState(pod=pod))
+        assert any("may be deleted" in x for x in v), kind
+    bare_rs = _pod(controller_kind="ReplicaSet", controller_name="rs", deployment=None)
+    assert any("not owned by a Deployment" in x for x in validate(r, CFG, SCOPE, TargetState(pod=bare_rs)))
 
 
 def test_delete_healthy_pod_refused():
