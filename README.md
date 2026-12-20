@@ -4,6 +4,10 @@
 [![Images](https://github.com/Kayd-06/kube-copilot/actions/workflows/images.yml/badge.svg)](https://github.com/Kayd-06/kube-copilot/actions/workflows/images.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+[![Watch the demo](docs/demo/kube-copilot-demo.gif)](docs/demo/kube-copilot-demo.mp4)
+
+*Demo (3 min 13 s, no audio, captions added): broken pods on a kind cluster, the dashboard, Diagnose with runbook citations, the anomaly flag on a memory leak, a bad rollout, a rollback proposed by the LLM, approver sign-in, approval, verified recovery and the audit log. The wait while the backend verifies recovery is partly cut from the recording; the audit log records recovery in 5 s. [Full MP4](docs/demo/kube-copilot-demo.mp4) · [recording script](docs/DEMO.md).*
+
 **An AI incident copilot for Kubernetes.** Point it at a cluster, get a plain-English explanation of what broke, a short list of `kubectl` commands to fix it, citations from runbooks and past incidents, and an anomaly score over recent Prometheus metrics.
 
 Phase 4 (this repo state) packages that stack: a Helm chart that runs the API *inside* the cluster, GitHub Actions CI (pytest, Helm lint, a kind smoke test, GHCR publish, Trivy), a Terraform module for a small k3s VM, and a Grafana dashboard. Diagnoses still work if Prometheus, Qdrant, or the model is missing; you just get an `anomaly_unavailable` or `knowledge_unavailable` flag.
@@ -11,6 +15,18 @@ Phase 4 (this repo state) packages that stack: a Helm chart that runs the API *i
 It can also **propose and run a fix with a human in the loop**: the LLM picks from allowlisted actions (rollback, rolling restart, bounded scale, delete one crashlooping pod) for Deployments, StatefulSets and DaemonSets via function calling, policy is enforced in code, every change is dry-run on the API server and shown as a diff, nothing runs until someone approves it, and the backend then verifies recovery and writes an audit log. This is **off by default**; see [Safe actions](#safe-actions-human-in-the-loop-remediation).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to develop, [docs/DEMO.md](docs/DEMO.md) for a recording script, and [CHANGELOG.md](CHANGELOG.md) for what landed in each phase.
+
+## What it does
+
+- **Finds broken pods.** Lists pods in `CrashLoopBackOff`, `ImagePullBackOff`, `OOMKilled` and similar states, and gathers their status, events, and current and previous logs.
+- **Diagnoses with citations.** A Groq LLM (default `openai/gpt-oss-120b`) streams a root cause, a suggested fix and `kubectl` commands, citing runbooks and past incidents retrieved from Qdrant.
+- **Flags anomalies early.** An Isolation Forest over Prometheus metrics, combined with an event-based pod-disruption detector, flags problems such as a memory leak before the pod dies.
+- **Proposes safe fixes.** The LLM picks from allowlisted actions (rollback, rolling restart, bounded scale, delete one crashlooping pod) for Deployments, StatefulSets and DaemonSets. Policy is checked in code, and every change is dry-run on the API server and shown as a diff.
+- **Requires a signed-in approver.** Approve and reject need an approver account, and the audit log records that account. Nothing changes in the cluster until someone approves.
+- **Verifies and records.** After a fix runs, the backend checks recovery and writes every step to an audit log.
+- **Runs more than one backend copy.** With shared state turned on, replicas share action records, the audit log, the approval lock and failed sign-in counts through the Kubernetes API.
+- **Is measured.** An LLM eval harness replays frozen incidents, including held-out sets written before the runs, and every diagnosis is hand-checked.
+- **Is packaged.** Helm chart, GitHub Actions CI, a Terraform module for a k3s VM, and a Grafana dashboard.
 
 ## The problem
 
@@ -485,11 +501,31 @@ this PR, one run each:
 - New issues on 20b: it blames the rollout for a Secret edited afterwards
   (Diagnose only), and restarts a pod that already recovered from a container
   kill.
-- The held-out v3 re-run is complete, and all three PR #34 regressions are
-  fixed. The original-38 re-run is complete for both
-  models. Details: `ml/reports/llm_eval/v4/README.md`.
+- The held-out v3 re-run and the original-38 re-run are complete for both
+  models; see the tables below.
 
-**Original 38, re-run** (the prompts were changed after seeing failures on
+**v4 re-runs of held-out v3 and the original 38** ([details](ml/reports/llm_eval/v4/README.md)), before = PR #34 code, after = v4 code:
+
+| Held-out v3 (17) | 120b before | 120b after | 20b before | 20b after |
+|---|---|---|---|---|
+| Root cause, hand-checked | 16/17 | **17/17** | 17/17 | 16/17 |
+| Remediation acceptable | 16/17 | **17/17** | 16/17 | **17/17** |
+| Rollouts where rollback is right (7) | 6/7 | **7/7** | 6/7 | **7/7** |
+| Traps: rollback avoided (5) | 5/5 | 5/5 | 5/5 | 5/5 |
+
+| Original 38 | 120b before | 120b after | 20b before | 20b after |
+|---|---|---|---|---|
+| Root cause, hand-checked | 30/30 covered (30 of 38 ran) | **38/38** | 38/38 | 36/38 |
+| Remediation acceptable | n/a (no proposer calls ran) | 37/38 | 37/38 | **38/38** |
+| Rollouts where rollback is right (11) | n/a | 11/11 | 10/11 | 11/11 |
+
+- All three PR #34 regressions are fixed on held-out v3.
+- `stale_dependency` is now right for both models on both tasks. This is 120b's first result on that case.
+- Still wrong: 20b root cause on held-out v3 `ho_trap_node_cordoned` (borderline) and on original-38 `config_loglevel_first` and `cm_edited_after_rollout`; 120b proposes `delete_pod` on original-38 `init_migration_first` where `no_action` is expected. Both models still call an external SIGKILL (exit 137) an OOM kill.
+- **Retried calls:** three 120b Diagnose calls failed on their first attempt (two Groq 400 "Failed to generate JSON", one timeout) and were retried with `--resume`. All three retries were correct. Counting the first failures as wrong instead, 120b held-out v3 root cause is 16/17 and 120b original 38 root cause is 36/38. No 20b call errored.
+- Caveats: one run per model, so a one-case difference is noise-level; the prompts were tuned on the original 38, so the held-out sets are the fair comparison; the same person wrote the fix, the cases and the rubric.
+
+**Original 38, re-run after the v2 fixes** (the prompts were changed after seeing failures on
 this set, so these are optimistic):
 
 | | 120b v1 | 120b v2 | 20b v1 | 20b v2 |
@@ -610,7 +646,9 @@ If you really want Compose to reach kind, change the server URL in the mounted k
 
 **Phase 4 — DevOps polish.** Helm chart, GitHub Actions (tests, Helm lint, kind e2e, GHCR publish, Trivy), Terraform for a single-node k3s VM, Grafana dashboards, and `/metrics` on the API. Next steps that are *not* in this repo yet: evaluating the detector on real cluster metrics, and a published live demo environment.
 
-**Since then.** Real-data training on Chaos Mesh runs, a pod-disruption detector driven by Kubernetes events, and human-in-the-loop safe actions (LLM tool calling restricted to four actions, policy in code, server-side dry run, approval, verification, audit log), and an LLM evaluation harness on 38 frozen kind incidents. Approver authentication was added later: approve/reject need a signed-in approver. Safe actions were later extended to StatefulSets and DaemonSets. Not done yet: a published live demo.
+**Since then.** Real-data training on Chaos Mesh runs, a pod-disruption detector driven by Kubernetes events, and human-in-the-loop safe actions (LLM tool calling restricted to four actions, policy in code, server-side dry run, approval, verification, audit log), and an LLM evaluation harness on 38 frozen kind incidents. Approver authentication was added later: approve/reject need a signed-in approver, and the audit log records that account. Safe actions were later extended to StatefulSets and DaemonSets, and more than one backend replica can share action state through the Kubernetes API.
+
+**Not done yet:** a published live demo environment; a demo video with narration (the video above is captioned); single sign-on for approvers, and sign-in for reading proposals and the audit log; chat approvals (for example Slack, Discord or a webhook); automatic cleanup of the ConfigMaps that shared state creates; tracing LLM calls (for example Langfuse).
 
 ## License
 
