@@ -121,7 +121,9 @@ class ProposeResponse(BaseModel):
 
 
 class DecisionBody(BaseModel):
-    actor: str = Field(min_length=1, max_length=80, description="Who is approving or rejecting")
+    # Only used when approver authentication is switched off (ACTIONS_APPROVER_AUTH_REQUIRED=false).
+    # With authentication on, the identity comes from the bearer token and this is ignored.
+    actor: str | None = Field(default=None, max_length=80, description="Self-declared name (only without auth)")
     comment: str | None = Field(default=None, max_length=500)
 
 
@@ -137,6 +139,8 @@ class ActionsConfigOut(BaseModel):
     max_per_hour: int
     proposal_ttl_seconds: int
     verify_window_seconds: int
+    approver_auth_required: bool = True
+    approvers_configured: bool = False
 
 
 class ActionsListResponse(BaseModel):
@@ -147,3 +151,20 @@ class ActionsListResponse(BaseModel):
 class AuditResponse(BaseModel):
     events: list[AuditEvent]
     count: int
+
+
+class LoginBody(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class LoginResponse(BaseModel):
+    token: str
+    token_type: str = "bearer"
+    username: str
+    expires_at: int  # unix seconds
+
+
+class ApproverMe(BaseModel):
+    username: str
+    method: str

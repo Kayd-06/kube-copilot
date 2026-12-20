@@ -227,4 +227,13 @@ export type ActionsConfig = {
   max_per_hour: number;
   proposal_ttl_seconds: number;
   verify_window_seconds: number;
+  approver_auth_required: boolean;
+  approvers_configured: boolean;
+};
+
+export type ApproverSession = {
+  token: string;
+  token_type: string;
+  username: string;
+  expires_at: number;
 };

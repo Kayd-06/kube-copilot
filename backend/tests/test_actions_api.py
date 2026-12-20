@@ -12,7 +12,8 @@ from app.actions.proposer import ProposalResult, parse_tool_calls
 from app.actions.service import ActionService
 from app.actions.store import ActionStore
 from app.config import Settings
-from app.deps import get_action_service
+from app.deps import get_action_service, get_approver_auth
+from app.actions.auth import ApproverAuth
 from app.main import app
 from tests.conftest import FakeK8s
 
@@ -106,6 +107,11 @@ def make(monkeypatch, sample_pod, sample_events, sample_logs):
             verify_in_background=False,
         )
         app.dependency_overrides[get_action_service] = lambda: service
+        # These tests cover the action lifecycle with the legacy self-declared name;
+        # approver authentication has its own tests in test_approver_auth.py.
+        overrides.setdefault("actions_approver_auth_required", False)
+        auth = ApproverAuth(Settings(**{k: v for k, v in overrides.items() if k.startswith("actions_approver") or k.startswith("actions_auth") or k == "actions_approvers"}))
+        app.dependency_overrides[get_approver_auth] = lambda: auth
         return TestClient(app), service, cluster
 
     yield _make

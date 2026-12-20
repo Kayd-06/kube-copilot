@@ -7,6 +7,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Added
+
+- **Approver authentication for safe actions**, on by default (`ACTIONS_APPROVER_AUTH_REQUIRED=true`). Approvers are configured accounts (`ACTIONS_APPROVERS` or `ACTIONS_APPROVERS_FILE`) with PBKDF2-SHA256 password hashes and/or hashed API tokens; `POST /auth/login` returns an HMAC-SHA256 signed bearer token and `GET /auth/me` returns the signed-in approver. Approve and reject return 401 without a valid token, and 503 when no approvers are configured. The audit log records `approver:<username>` with `authenticated: true` instead of a self-declared name. Failed sign-ins are throttled per username. `python -m app.actions.auth_cli` creates password hashes, API tokens and signing secrets. The dashboard asks approvers to sign in instead of typing a name. Helm: `actions.approverAuth.*`. Setting `ACTIONS_APPROVER_AUTH_REQUIRED=false` restores the old self-declared name and is documented as insecure.
+
 ### Fixed (from the LLM eval, v4 fixes)
 
 - **Rollout evidence** (`app/rollout.py`), sent to both Diagnose and the proposer. From the Deployment's ReplicaSet revisions and the pod-template diff it says `NO ROLLOUT` (revision 1), `LINKED`/`ROLLOUT-CAUSED` (a failure signal points at a field the latest rollout changed: an image it can't pull, a Secret/ConfigMap/volume/key it started referencing, a probe it added, a limit it lowered, a command or env value it changed, an init container it added), or `NOT LINKED`. Diagnose now receives the owning Deployment; before, it had no rollout information at all.

@@ -70,6 +70,11 @@ class RateLimitedError(ActionError):
     status_code = 429
 
 
+def _actor_label(actor: str, authenticated: bool) -> str:
+    """Audit actor: ``approver:<user>`` when the identity was authenticated, else ``human:<typed name>``."""
+    return f"{'approver' if authenticated else 'human'}:{actor}"
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -109,7 +114,12 @@ class ActionService:
     def config_view(self) -> ActionsConfigOut:
         p = self.policy
         s = self.settings
+        from app.actions.auth import ApproverAuth
+
+        auth = ApproverAuth(s)
         return ActionsConfigOut(
+            approver_auth_required=auth.required,
+            approvers_configured=auth.configured,
             enabled=p.enabled,
             kill_switch=p.kill_switch,
             allowed_namespaces=sorted(p.allowed_namespaces - p.denied_namespaces),
@@ -259,7 +269,10 @@ class ActionService:
             pod = record.incident_pod.split("/", 1)[1]
         return IncidentScope(namespace=record.namespace, pod=pod, deployment=record.workload or None)
 
-    def reject(self, action_id: str, actor: str, comment: str | None = None) -> ActionRecord:
+    def reject(
+        self, action_id: str, actor: str, comment: str | None = None, *, authenticated: bool = False,
+        auth_method: str = "self_declared",
+    ) -> ActionRecord:
         with self._lock:
             record = self._get(action_id)
             if record.status != ActionStatus.PROPOSED:
@@ -268,10 +281,16 @@ class ActionService:
             record.decided_by, record.decided_at, record.decision_comment = actor, _now(), comment
             record.updated_at = _now()
             self.store.save(record)
-            self.store.audit("rejected", f"human:{actor}", record.id, comment=comment)
+            self.store.audit(
+                "rejected", _actor_label(actor, authenticated), record.id, comment=comment,
+                authenticated=authenticated, auth_method=auth_method,
+            )
             return record
 
-    def approve(self, action_id: str, actor: str, comment: str | None = None) -> ActionRecord:
+    def approve(
+        self, action_id: str, actor: str, comment: str | None = None, *, authenticated: bool = False,
+        auth_method: str = "self_declared",
+    ) -> ActionRecord:
         self._require_enabled()
         policy = self.policy
         with self._lock:
@@ -303,7 +322,10 @@ class ActionService:
             record.decided_by, record.decided_at, record.decision_comment = actor, _now(), comment
             record.updated_at = _now()
             self.store.save(record)
-            self.store.audit("approved", f"human:{actor}", record.id, comment=comment)
+            self.store.audit(
+                "approved", _actor_label(actor, authenticated), record.id, comment=comment,
+                authenticated=authenticated, auth_method=auth_method,
+            )
 
         try:
             before, after = self.cluster.apply(record.kind, record.params, dry_run=False)

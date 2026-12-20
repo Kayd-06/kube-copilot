@@ -378,7 +378,7 @@ Off by default. Turn it on with `ACTIONS_ENABLED=true` (host) or `--set actions.
 1. On a diagnosis, press **Propose remediation**. The backend sends the evidence and the owning Deployment's current and previous revision to the LLM with five tools: `rollback_deployment`, `restart_deployment`, `scale_deployment`, `delete_pod`, `no_action`.
 2. Each tool call is checked in code: allowlisted tool, exact parameters, namespace allow/deny list (`kube-system` and `chaos-mesh` are never allowed by default), target must be the incident pod or its Deployment, replicas within `[ACTIONS_SCALE_MIN, ACTIONS_SCALE_MAX]`, rollback needs a previous revision, `delete_pod` only for a crashlooping, Deployment-owned pod. Anything else is shown as **blocked** with the reason.
 3. Allowed proposals are dry-run on the API server (`dryRun=All`) and shown as a before/after diff.
-4. **Approve** or **Reject**. Approval re-checks the policy on fresh state and enforces the kill switch (`ACTIONS_KILL_SWITCH`), a 15-minute TTL, one action in flight per workload, a 120 s per-workload cooldown and an hourly cap.
+4. **Approve** or **Reject** after signing in as an approver. Approver authentication is on by default: approvers are configured accounts with hashed passwords (or API tokens), sign-in returns a signed bearer token, and the audit log records the authenticated account instead of a typed name. Approval re-checks the policy on fresh state and enforces the kill switch (`ACTIONS_KILL_SWITCH`), a 15-minute TTL, one action in flight per workload, a 120 s per-workload cooldown and an hourly cap.
 5. After execution the backend watches the Deployment (ready/available/updated replicas, bad pods, new restarts, lifecycle disruption signals) for up to 180 s and marks it **resolved** after 20 s of stable health, with the time to recovery. Scale and rollback can be reverted through a new proposal that needs its own approval.
 6. Every step lands in a SQLite audit log: `GET /audit`, `GET /actions/{id}` and the `/audit` page.
 
@@ -538,7 +538,8 @@ tokens per model.
 | `GET`  | `/actions/config` | Safe-actions settings: enabled, kill switch, namespaces, scale bounds, cooldown. |
 | `POST` | `/pods/{namespace}/{name}/actions/propose` | Ask the LLM for remediation; returns policy-checked, dry-run proposals. HTTP 403 when actions are disabled. |
 | `GET`  | `/actions`, `/actions/{id}` | Proposals and their status; the detail includes the audit timeline and verification samples. |
-| `POST` | `/actions/{id}/approve`, `/actions/{id}/reject` | Body `{"actor": "...", "comment": "..."}`. 409 if not approvable, 423 kill switch, 429 cooldown or hourly cap. |
+| `POST` | `/auth/login`, `GET` `/auth/me` | Approver sign-in: returns a bearer token; `/auth/me` returns the signed-in approver. |
+| `POST` | `/actions/{id}/approve`, `/actions/{id}/reject` | Needs `Authorization: Bearer <token>` from a signed-in approver (401 otherwise, 503 if no approvers are configured). Optional body `{"comment": "..."}`. 409 if not approvable, 423 kill switch, 429 cooldown or hourly cap. |
 | `POST` | `/actions/{id}/revert` | Creates a new proposal that undoes a scale or rollback. Needs its own approval. |
 | `GET`  | `/audit` | Append-only audit log. Optional `?action_id=` and `?limit=`. |
 
@@ -609,7 +610,7 @@ If you really want Compose to reach kind, change the server URL in the mounted k
 
 **Phase 4 — DevOps polish.** Helm chart, GitHub Actions (tests, Helm lint, kind e2e, GHCR publish, Trivy), Terraform for a single-node k3s VM, Grafana dashboards, and `/metrics` on the API. Next steps that are *not* in this repo yet: evaluating the detector on real cluster metrics, and a published live demo environment.
 
-**Since then.** Real-data training on Chaos Mesh runs, a pod-disruption detector driven by Kubernetes events, and human-in-the-loop safe actions (LLM tool calling restricted to four actions, policy in code, server-side dry run, approval, verification, audit log), and an LLM evaluation harness on 38 frozen kind incidents. Not done yet: authentication for approvers, StatefulSet/DaemonSet actions, and a published live demo.
+**Since then.** Real-data training on Chaos Mesh runs, a pod-disruption detector driven by Kubernetes events, and human-in-the-loop safe actions (LLM tool calling restricted to four actions, policy in code, server-side dry run, approval, verification, audit log), and an LLM evaluation harness on 38 frozen kind incidents. Approver authentication was added later: approve/reject need a signed-in approver. Not done yet: StatefulSet/DaemonSet actions, and a published live demo.
 
 ## License
 

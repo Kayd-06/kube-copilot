@@ -3,16 +3,99 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  ApiError,
+  approverLogin,
   approveAction,
   fetchAction,
   fetchActionsConfig,
+  fetchApproverMe,
   proposeActions,
   rejectAction,
   revertAction,
 } from "@/lib/api";
-import type { ActionDetail, ActionRecord, ActionStatus, ActionsConfig, AuditEvent } from "@/lib/types";
+import type {
+  ActionDetail,
+  ActionRecord,
+  ActionStatus,
+  ActionsConfig,
+  ApproverSession,
+  AuditEvent,
+} from "@/lib/types";
 
 const ACTOR_KEY = "kube-copilot.actor";
+// Session token of the signed-in approver. sessionStorage: cleared when the tab closes.
+const SESSION_KEY = "kube-copilot.approver";
+
+type Identity = {
+  /** Approver auth is required by the backend. */
+  authRequired: boolean;
+  /** Signed-in approver's session token, if any. */
+  token: string | null;
+  /** Self-declared name, only used when auth is switched off. */
+  actor: string;
+  onAuthLost: () => void;
+};
+
+function loadSession(): ApproverSession | null {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as ApproverSession;
+    if (!s.token || s.expires_at * 1000 <= Date.now()) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+function SignInForm({ onSignedIn }: { onSignedIn: (s: ApproverSession) => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onSignedIn(await approverLogin(username.trim(), password));
+      setPassword("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-center gap-2">
+      <input
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+        placeholder="Approver username"
+        autoComplete="username"
+        className="w-40 rounded-lg bg-black/40 px-3 py-1.5 text-xs text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
+      />
+      <input
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="Password"
+        autoComplete="current-password"
+        className="w-40 rounded-lg bg-black/40 px-3 py-1.5 text-xs text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
+      />
+      <button
+        type="submit"
+        disabled={busy || !username.trim() || !password}
+        className="rounded-lg bg-white/10 px-3 py-1.5 text-xs text-slate-100 ring-1 ring-white/15 hover:bg-white/15 disabled:opacity-50"
+      >
+        {busy ? "Signing in…" : "Sign in to approve"}
+      </button>
+      {error && <span className="text-xs text-rose-300">{error}</span>}
+    </form>
+  );
+}
 
 export function statusTone(status: ActionStatus): string {
   switch (status) {
@@ -90,15 +173,17 @@ export function Timeline({ events }: { events: AuditEvent[] }) {
 
 function ProposalCard({
   initial,
-  actor,
+  identity,
   killSwitch,
   onRevertProposed,
 }: {
   initial: ActionRecord;
-  actor: string;
+  identity: Identity;
   killSwitch: boolean;
   onRevertProposed: (a: ActionRecord) => void;
 }) {
+  const canDecide = identity.authRequired ? Boolean(identity.token) : Boolean(identity.actor);
+  const declared = identity.authRequired ? undefined : identity.actor;
   const [action, setAction] = useState<ActionDetail>({ ...initial, timeline: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +212,7 @@ function ProposalCard({
     try {
       await fn();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && identity.authRequired) identity.onAuthLost();
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
@@ -172,21 +258,26 @@ function ProposalCard({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={busy || killSwitch || !actor}
-            onClick={() => void decide(() => approveAction(action.id, actor))}
+            disabled={busy || killSwitch || !canDecide}
+            onClick={() => void decide(() => approveAction(action.id, declared, identity.token))}
             className="rounded-lg bg-emerald-400 px-3 py-1.5 text-sm font-medium text-emerald-950 hover:bg-emerald-300 disabled:opacity-50"
           >
             Approve &amp; run
           </button>
           <button
             type="button"
-            disabled={busy || !actor}
-            onClick={() => void decide(() => rejectAction(action.id, actor))}
+            disabled={busy || !canDecide}
+            onClick={() => void decide(() => rejectAction(action.id, declared, identity.token))}
             className="rounded-lg bg-white/5 px-3 py-1.5 text-sm text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-50"
           >
             Reject
           </button>
           {killSwitch && <span className="text-xs text-rose-300">Kill switch is on: nothing can run.</span>}
+          {!canDecide && !killSwitch && (
+            <span className="text-xs text-slate-500">
+              {identity.authRequired ? "Sign in as an approver to approve or reject." : "Type your name to approve or reject."}
+            </span>
+          )}
         </div>
       )}
 
@@ -214,10 +305,10 @@ function ProposalCard({
       {action.revertible && (action.status === "resolved" || action.status === "not_resolved") && (
         <button
           type="button"
-          disabled={busy || !actor}
+          disabled={busy || (!identity.authRequired && !identity.actor)}
           onClick={() =>
             void decide(async () => {
-              onRevertProposed(await revertAction(action.id, actor));
+              onRevertProposed(await revertAction(action.id, declared, identity.token));
             })
           }
           className="rounded-lg bg-white/5 px-3 py-1.5 text-xs text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-50"
@@ -240,6 +331,7 @@ function ProposalCard({
 export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: string }) {
   const [config, setConfig] = useState<ActionsConfig | null>(null);
   const [actor, setActor] = useState("");
+  const [session, setSession] = useState<ApproverSession | null>(null);
   const [actions, setActions] = useState<ActionRecord[]>([]);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(false);
@@ -247,10 +339,25 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
 
   useEffect(() => {
     setActor(window.localStorage.getItem(ACTOR_KEY) || "");
+    const saved = loadSession();
+    if (saved) {
+      fetchApproverMe(saved.token)
+        .then(() => setSession(saved))
+        .catch(() => window.sessionStorage.removeItem(SESSION_KEY));
+    }
     fetchActionsConfig()
       .then(setConfig)
       .catch(() => setConfig(null));
   }, []);
+
+  const signOut = () => {
+    window.sessionStorage.removeItem(SESSION_KEY);
+    setSession(null);
+  };
+
+  // Older backends don't report the flag; treat auth as required unless it says otherwise.
+  const authRequired = config ? config.approver_auth_required !== false : true;
+  const identity: Identity = { authRequired, token: session?.token ?? null, actor, onAuthLost: signOut };
 
   useEffect(() => {
     setActions([]);
@@ -262,7 +369,7 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
     setLoading(true);
     setError(null);
     try {
-      const res = await proposeActions(namespace, pod, actor || "anonymous");
+      const res = await proposeActions(namespace, pod, authRequired ? undefined : actor || "anonymous", session?.token);
       setActions(res.actions);
       setNote(res.note);
     } catch (err) {
@@ -293,25 +400,62 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
             {config?.allowed_namespaces.join(", ") || "no namespaces"}. Policy is checked in code, every change is
             dry-run first, and nothing runs until you approve.
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={actor}
-              onChange={(e) => {
-                setActor(e.target.value);
-                window.localStorage.setItem(ACTOR_KEY, e.target.value);
-              }}
-              placeholder="Your name (recorded in audit)"
-              className="w-56 rounded-lg bg-black/40 px-3 py-1.5 text-xs text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
-            />
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void onPropose()}
-              className="rounded-lg bg-sky-400 px-3 py-1.5 text-sm font-medium text-sky-950 hover:bg-sky-300 disabled:opacity-60"
-            >
-              {loading ? "Asking the LLM…" : "Propose remediation"}
-            </button>
-          </div>
+          {authRequired ? (
+            <div className="space-y-2">
+              {config && !config.approvers_configured ? (
+                <p className="text-xs text-amber-200">
+                  No approvers are configured, so nothing can be approved. Set{" "}
+                  <code className="font-mono">ACTIONS_APPROVERS</code> (see docs/SAFE_ACTIONS.md).
+                </p>
+              ) : session ? (
+                <p className="text-xs text-slate-300">
+                  Signed in as <span className="font-medium text-emerald-300">{session.username}</span>. Approvals are
+                  recorded under this account.{" "}
+                  <button type="button" onClick={signOut} className="text-slate-400 underline hover:text-slate-200">
+                    Sign out
+                  </button>
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-500">Sign in as an approver to approve or reject a fix.</p>
+                  <SignInForm
+                    onSignedIn={(sn) => {
+                      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(sn));
+                      setSession(sn);
+                    }}
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void onPropose()}
+                className="rounded-lg bg-sky-400 px-3 py-1.5 text-sm font-medium text-sky-950 hover:bg-sky-300 disabled:opacity-60"
+              >
+                {loading ? "Asking the LLM…" : "Propose remediation"}
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={actor}
+                onChange={(e) => {
+                  setActor(e.target.value);
+                  window.localStorage.setItem(ACTOR_KEY, e.target.value);
+                }}
+                placeholder="Your name (recorded in audit)"
+                className="w-56 rounded-lg bg-black/40 px-3 py-1.5 text-xs text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
+              />
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void onPropose()}
+                className="rounded-lg bg-sky-400 px-3 py-1.5 text-sm font-medium text-sky-950 hover:bg-sky-300 disabled:opacity-60"
+              >
+                {loading ? "Asking the LLM…" : "Propose remediation"}
+              </button>
+            </div>
+          )}
           {config?.kill_switch && (
             <p className="text-xs text-rose-300">Global kill switch is ON: proposals only, no execution.</p>
           )}
@@ -324,7 +468,7 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
           <ProposalCard
             key={a.id}
             initial={a}
-            actor={actor}
+            identity={identity}
             killSwitch={Boolean(config?.kill_switch)}
             onRevertProposed={(r) => setActions((prev) => [...prev, r])}
           />

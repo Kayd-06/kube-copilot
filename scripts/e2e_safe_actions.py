@@ -6,11 +6,16 @@ backend's verification. Recovery is also timed independently with kubectl.
 
 Usage (backend running with ACTIONS_ENABLED=true on :8010):
     python scripts/e2e_safe_actions.py --api http://localhost:8010 --out docs/reports/safe_actions_e2e.json
+
+Approver authentication is on by default, so approvals need a signed-in approver.
+Set KUBE_COPILOT_APPROVER_TOKEN to an approver's API token, or
+KUBE_COPILOT_APPROVER_USERNAME and KUBE_COPILOT_APPROVER_PASSWORD to sign in.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import subprocess
 import time
@@ -179,6 +184,19 @@ def run_trial(api: httpx.Client, scenario: str, approver: str) -> dict:
     return trial
 
 
+def approver_headers(api: httpx.Client) -> dict[str, str]:
+    """Bearer header for the approver, from an API token or a username/password sign-in."""
+    token = os.environ.get("KUBE_COPILOT_APPROVER_TOKEN", "").strip()
+    if not token:
+        username = os.environ.get("KUBE_COPILOT_APPROVER_USERNAME", "").strip()
+        password = os.environ.get("KUBE_COPILOT_APPROVER_PASSWORD", "")
+        if username and password:
+            r = api.post("/auth/login", json={"username": username, "password": password})
+            r.raise_for_status()
+            token = r.json()["token"]
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--api", default="http://localhost:8010")
@@ -190,6 +208,17 @@ def main() -> None:
 
     api = httpx.Client(base_url=args.api, timeout=120)
     config = api.get("/actions/config").json()
+    headers = approver_headers(api)
+    if headers:
+        api.headers.update(headers)
+        me = api.get("/auth/me")
+        me.raise_for_status()
+        print(f"approving as {me.json()['username']} ({me.json()['method']})", flush=True)
+    elif config.get("approver_auth_required", True):
+        raise SystemExit(
+            "Approver authentication is required: set KUBE_COPILOT_APPROVER_TOKEN or "
+            "KUBE_COPILOT_APPROVER_USERNAME/KUBE_COPILOT_APPROVER_PASSWORD (see docs/SAFE_ACTIONS.md)."
+        )
     report: dict = {"config": config, "trials": [], "guardrail_checks": {}}
     if args.append and Path(args.out).exists():
         report = json.loads(Path(args.out).read_text())
