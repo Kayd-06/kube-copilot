@@ -6,7 +6,7 @@
 
 [![Watch the demo](docs/demo/kube-copilot-demo.gif)](docs/demo/kube-copilot-demo.mp4)
 
-*Demo (3 min 13 s, no audio, captions added): broken pods on a kind cluster, the dashboard, Diagnose with runbook citations, the anomaly flag on a memory leak, a bad rollout, a rollback proposed by the LLM, approver sign-in, approval, verified recovery and the audit log. [Full MP4](docs/demo/kube-copilot-demo.mp4) · [recording script](docs/DEMO.md).*
+*Demo (3 min 13 s, no audio, captions added): broken pods on a kind cluster, the dashboard, Diagnose with runbook citations, the anomaly flag on a memory leak, a bad rollout, a rollback proposed by the LLM, approver sign-in, approval, verified recovery and the audit log. The wait while the backend verifies recovery is partly cut from the recording; the audit log records recovery in 5 s. [Full MP4](docs/demo/kube-copilot-demo.mp4) · [recording script](docs/DEMO.md).*
 
 **An AI incident copilot for Kubernetes.** Point it at a cluster, get a plain-English explanation of what broke, a short list of `kubectl` commands to fix it, citations from runbooks and past incidents, and an anomaly score over recent Prometheus metrics.
 
