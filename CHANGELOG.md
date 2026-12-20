@@ -9,6 +9,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- **Multiple backend replicas with safe actions.** New shared mode (`ACTIONS_STORE_BACKEND=kubernetes`, Helm `actions.sharedState.enabled=true`): action records and audit events are ConfigMaps, the approve/reject decision lock is a coordination.k8s.io Lease, and failed sign-in counts are a ConfigMap, all in the release namespace and written with optimistic concurrency. Approver sessions need a shared `ACTIONS_AUTH_SECRET` in this mode (the chart generates and keeps one if none is configured); without it sign-in and approvals fail closed. The chart allows `backend.replicaCount > 1` with actions enabled only in shared mode, and adds a Role limited to `get/list/create/update` on ConfigMaps and Leases in the release namespace. The default (`sqlite`, one replica) is unchanged.
+
+### Added
+
 - **Safe actions for StatefulSets and DaemonSets.** New actions `rollback_statefulset`, `restart_statefulset`, `scale_statefulset` (bounded like Deployments), `rollback_daemonset` and `restart_daemonset`; DaemonSets cannot be scaled. Rollbacks restore the pod template of the previous ControllerRevision. `delete_pod` now also accepts crashlooping pods owned by a StatefulSet or DaemonSet. The LLM is offered only the tools for the incident pod's workload kind, and policy blocks an action aimed at another kind, another workload, a denied namespace, a workload using `updateStrategy: OnDelete` (restart/rollback) or a partitioned StatefulSet. Dry run, authenticated approval, verification, audit log, cooldowns and revert work as for Deployments. Action records gain `workload_kind`. The Helm actions Role adds `get/patch statefulsets,daemonsets`, `get/patch statefulsets/scale` and `get/list controllerrevisions`, only when `actions.enabled=true`.
 
 ### Added

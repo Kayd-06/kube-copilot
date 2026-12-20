@@ -123,7 +123,10 @@ def list_actions(
     limit: int = Query(default=50, ge=1, le=500),
     service: ActionService = Depends(get_action_service),
 ) -> ActionsListResponse:
-    items = service.store.list(status=status, namespace=namespace, limit=limit)
+    try:
+        items = service.store.list(status=status, namespace=namespace, limit=limit)
+    except K8sUnavailableError as exc:
+        raise _http(exc) from exc
     return ActionsListResponse(actions=items, count=len(items))
 
 
@@ -131,7 +134,7 @@ def list_actions(
 def get_action(action_id: str, service: ActionService = Depends(get_action_service)) -> ActionDetail:
     try:
         return service.detail(action_id)
-    except ActionError as exc:
+    except (ActionError, K8sUnavailableError) as exc:
         raise _http(exc) from exc
 
 
@@ -161,7 +164,7 @@ def reject_action(
     actor = _actor(auth, authorization, body, decision=True)
     try:
         return service.reject(action_id, actor.name, body.comment if body else None, **_audit_actor(actor))
-    except ActionError as exc:
+    except (ActionError, K8sUnavailableError) as exc:
         raise _http(exc) from exc
 
 
@@ -190,7 +193,10 @@ def audit_log(
     limit: int = Query(default=200, ge=1, le=2000),
     service: ActionService = Depends(get_action_service),
 ) -> AuditResponse:
-    events = service.store.audit_events(action_id=action_id, limit=limit)
+    try:
+        events = service.store.audit_events(action_id=action_id, limit=limit)
+    except K8sUnavailableError as exc:
+        raise _http(exc) from exc
     return AuditResponse(events=events, count=len(events))
 
 
@@ -202,9 +208,16 @@ def approver_login(body: LoginBody, auth: ApproverAuth = Depends(get_approver_au
     if not auth.configured:
         raise HTTPException(status_code=503, detail="No approvers are configured. Set ACTIONS_APPROVERS.")
     username = body.username.strip()
-    if auth.login_blocked(username):
+    try:
+        blocked = auth.login_blocked(username)
+    except K8sUnavailableError as exc:
+        raise _http(exc) from exc
+    if blocked:
         raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again later.")
-    result = auth.login(username, body.password)
+    try:
+        result = auth.login(username, body.password)
+    except K8sUnavailableError as exc:
+        raise _http(exc) from exc
     if result is None:
         raise HTTPException(status_code=401, detail="Wrong username or password.")
     token, exp = result

@@ -96,6 +96,7 @@ class ActionService:
         sleep: Callable[[float], None] = time.sleep,
         monotonic: Callable[[], float] = time.monotonic,
         verify_in_background: bool = True,
+        decision_lock: Any = None,
     ) -> None:
         self.settings = settings
         self.cluster = cluster
@@ -109,6 +110,9 @@ class ActionService:
         self._monotonic = monotonic
         self._verify_in_background = verify_in_background
         self._lock = threading.Lock()
+        # Across replicas (shared Kubernetes store) this is a Lease-backed lock; otherwise the
+        # thread lock above is enough.
+        self._decision_lock = decision_lock if decision_lock is not None else self._lock
 
     @property
     def policy(self) -> PolicyConfig:
@@ -275,6 +279,22 @@ class ActionService:
             self.store.audit("proposed", source, record.id, kind=req.kind, params=params, rationale=req.rationale, diff=preview.diff if preview else "")
         return record
 
+    def _decision_guard(self):
+        """Serialize approve/reject, across threads and (with the shared store) across replicas."""
+        from contextlib import contextmanager
+
+        from app.actions.coordination import LockTimeoutError
+
+        @contextmanager
+        def guard():
+            try:
+                with self._decision_lock:
+                    yield
+            except LockTimeoutError as exc:
+                raise ActionConflictError(str(exc)) from exc
+
+        return guard()
+
     # ------------------------------------------------------------------ decide
     def _get(self, action_id: str) -> ActionRecord:
         record = self.store.get(action_id)
@@ -295,7 +315,7 @@ class ActionService:
         self, action_id: str, actor: str, comment: str | None = None, *, authenticated: bool = False,
         auth_method: str = "self_declared",
     ) -> ActionRecord:
-        with self._lock:
+        with self._decision_guard():
             record = self._get(action_id)
             if record.status != ActionStatus.PROPOSED:
                 raise ActionConflictError(f"Action is {record.status.value}; only proposed actions can be rejected")
@@ -315,7 +335,7 @@ class ActionService:
     ) -> ActionRecord:
         self._require_enabled()
         policy = self.policy
-        with self._lock:
+        with self._decision_guard():
             record = self._get(action_id)
             if record.status != ActionStatus.PROPOSED:
                 raise ActionConflictError(f"Action is {record.status.value}; only proposed actions can be approved")

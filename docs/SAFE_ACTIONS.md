@@ -81,7 +81,28 @@ Anything else the model asks for (`kubectl_exec`, `delete_namespace`, `cordon_no
 - **Policy re-check at approval** against fresh cluster state (for example, a pod that recovered on its own can no longer be deleted).
 - **Proposal TTL** (`ACTIONS_PROPOSAL_TTL_SECONDS`, 900): old proposals expire.
 - **One action in flight per workload**, a **per-workload cooldown** (`ACTIONS_COOLDOWN_SECONDS`, 120) and an **hourly cap** (`ACTIONS_MAX_PER_HOUR`, 10).
-- **Least-privilege RBAC** in Helm: only when `actions.enabled=true`, one `Role` per namespace in `actions.namespaces` (no ClusterRole) with `patch deployments`, `get/patch deployments/scale`, `delete pods`, plus `get/patch statefulsets,daemonsets`, `get/patch statefulsets/scale` and `get/list controllerrevisions` for StatefulSet/DaemonSet actions and their rollback history. The chart refuses to render with `kube-system` or another denied namespace, with no namespaces, or with more than one backend replica (the lock and SQLite log are per pod).
+- **Least-privilege RBAC** in Helm: only when `actions.enabled=true`, one `Role` per namespace in `actions.namespaces` (no ClusterRole) with `patch deployments`, `get/patch deployments/scale`, `delete pods`, plus `get/patch statefulsets,daemonsets`, `get/patch statefulsets/scale` and `get/list controllerrevisions` for StatefulSet/DaemonSet actions and their rollback history. The chart refuses to render with `kube-system` or another denied namespace, with no namespaces, or with more than one backend replica unless `actions.sharedState.enabled=true` (see [Multiple backend replicas](#multiple-backend-replicas)).
+
+## Multiple backend replicas
+
+By default (`ACTIONS_STORE_BACKEND=sqlite`) action records and the audit log live in a SQLite file in the backend pod, and the decision lock is a lock inside the process. That is why more than one backend replica needs shared state.
+
+**Shared mode** (`ACTIONS_STORE_BACKEND=kubernetes`, Helm `actions.sharedState.enabled=true`) keeps everything the replicas must agree on in the Kubernetes API, in the backend's own namespace (`POD_NAMESPACE`, or `ACTIONS_COORDINATION_NAMESPACE`):
+
+| What | Where | Why it is safe across replicas |
+|---|---|---|
+| Action records | one ConfigMap per action (`<prefix>-actions-record-<id>`) | every replica reads and writes the same objects; updates use `resourceVersion`, so a stale write is refused and retried |
+| Audit log | one ConfigMap per event (`<prefix>-actions-audit-<n>`) plus a counter ConfigMap | event numbers come from the counter, incremented with compare-and-swap, so ids are unique and ordered |
+| Decision lock | one Lease (`<prefix>-actions-lock`) | approve and reject take the Lease before reading the action, checking in-flight/cooldown/hourly cap and marking it executing; only one replica holds it at a time |
+| Failed sign-in counts | one ConfigMap (`<prefix>-actions-login-failures`) | updated with compare-and-swap, so failures on different replicas add up |
+
+A SQLite file on a shared ReadWriteMany volume was not chosen: SQLite's file locking is not reliable on network filesystems. The Kubernetes API gives consistent reads and compare-and-swap writes without another service.
+
+- The Lease expires `ACTIONS_LOCK_TTL_SECONDS` (60) after it was taken, so a replica that crashes while deciding stops blocking others. A decision takes well under a second. If the lock cannot be taken within `ACTIONS_LOCK_WAIT_SECONDS` (20), the request returns 409 and nothing runs.
+- Verification runs on the replica that executed the action and writes its samples to the shared store, so any replica can show the result.
+- **Sessions**: every replica must sign tokens with the same `ACTIONS_AUTH_SECRET`. In shared mode the backend refuses sign-in and approvals (503) if it is not set, instead of giving each replica its own random secret. The chart generates one and keeps it across upgrades when none is configured.
+- **Helm**: `backend.replicaCount > 1` with `actions.enabled=true` is allowed only with `actions.sharedState.enabled=true`. Shared mode adds one Role in the release namespace with `get/list/create/update` on ConfigMaps and Leases, and no delete. It cannot be combined with `actions.audit.persistence` (a ReadWriteOnce volume).
+- **Limits**: each proposal, decision and audit event is a ConfigMap, so the namespace accumulates objects (they are not deleted automatically). Listing actions or the audit log reads all of them. If the replica that executed an action dies during verification, the action stays `verifying`/`executing` and blocks that workload until someone intervenes, as with one replica.
 
 ## Approver authentication
 
@@ -120,7 +141,7 @@ A self-declared `actor` in the body is ignored whenever a token is sent, and is 
 
 **Helm.** Set `actions.approverAuth.existingSecret` to a Secret with keys `ACTIONS_APPROVERS` and optionally `ACTIONS_AUTH_SECRET` (preferred), or put the JSON inline in `actions.approverAuth.approvers` (and `signingSecret`), which the chart stores in its own Secret. The backend reads both keys as optional, so a missing key leaves approvals failing closed with 503 rather than stopping the pod.
 
-**Limits.** There are no roles: every configured approver can approve any proposal. Sessions cannot be revoked one by one before they expire; remove the approver or change the signing secret. Failed-login counters are per backend process.
+**Limits.** There are no roles: every configured approver can approve any proposal. Sessions cannot be revoked one by one before they expire; remove the approver or change the signing secret. Failed-login counters are per backend process, except in shared mode, where they are kept in a ConfigMap shared by all replicas.
 
 ## Verification
 
@@ -154,6 +175,6 @@ Exposed via `GET /audit` and `GET /actions/{id}` (with its timeline), and the `/
 - Approver authentication uses configured local accounts, not SSO/OIDC. Read endpoints (proposals, audit log) are still unauthenticated, so put the UI behind your ingress auth if the data is sensitive.
 - StatefulSets and DaemonSets with `updateStrategy: OnDelete`, and partitioned StatefulSets, cannot be restarted or rolled back by Kube Copilot (blocked with the reason).
 - The StatefulSet/DaemonSet paths are covered by unit tests with mocked Kubernetes clients and the Helm render; they have not been measured end to end on a live cluster the way the Deployment scenarios were.
-- The lock and audit log are per backend pod, so the chart forces one backend replica when actions are on.
+- By default the lock and audit log are per backend pod, so the chart allows one backend replica when actions are on unless shared mode is enabled ([Multiple backend replicas](#multiple-backend-replicas)).
 - Verification proves the Deployment converged and stayed healthy for 20 s. It does not prove the application is correct for users.
 - Measured results on kind: [reports/safe_actions_e2e.md](reports/safe_actions_e2e.md).

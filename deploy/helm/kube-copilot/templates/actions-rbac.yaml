@@ -2,8 +2,11 @@
 {{- if not .Values.actions.namespaces }}
 {{- fail "actions.enabled=true needs at least one namespace in actions.namespaces" }}
 {{- end }}
-{{- if gt (int .Values.backend.replicaCount) 1 }}
-{{- fail "actions.enabled=true needs backend.replicaCount=1 (the in-flight lock and SQLite audit log are per pod)" }}
+{{- if and (gt (int .Values.backend.replicaCount) 1) (not .Values.actions.sharedState.enabled) }}
+{{- fail "actions.enabled=true with backend.replicaCount>1 needs actions.sharedState.enabled=true (otherwise the in-flight lock and SQLite audit log are per pod)" }}
+{{- end }}
+{{- if and .Values.actions.sharedState.enabled .Values.actions.audit.persistence.enabled }}
+{{- fail "actions.sharedState.enabled=true stores actions in ConfigMaps; disable actions.audit.persistence (a ReadWriteOnce volume cannot be shared by replicas)" }}
 {{- end }}
 {{- $denied := splitList "," .Values.actions.deniedNamespaces }}
 {{- range $ns := .Values.actions.namespaces }}
@@ -77,4 +80,39 @@ spec:
     requests:
       storage: {{ .Values.actions.audit.persistence.size }}
 {{- end }}
+{{- end }}
+
+{{- if .Values.actions.sharedState.enabled }}
+---
+# Shared action state for multiple backend replicas: action records, audit events,
+# the audit counter and failed sign-in counts live in ConfigMaps in the release
+# namespace, and the decision lock is a Lease. Only these verbs, only here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "kube-copilot.fullname" . }}-actions-state
+  labels:
+    {{- include "kube-copilot.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "create", "update"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "create", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "kube-copilot.fullname" . }}-actions-state
+  labels:
+    {{- include "kube-copilot.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "kube-copilot.fullname" . }}-actions-state
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kube-copilot.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
 {{- end }}
