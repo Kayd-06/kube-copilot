@@ -31,3 +31,5 @@ data:
   ACTIONS_PROPOSAL_TTL_SECONDS: {{ .Values.actions.proposalTtlSeconds | quote }}
   ACTIONS_VERIFY_WINDOW_SECONDS: {{ .Values.actions.verifyWindowSeconds | quote }}
   ACTIONS_AUDIT_PATH: /data/actions.sqlite
+  ACTIONS_APPROVER_AUTH_REQUIRED: {{ .Values.actions.approverAuth.required | quote }}
+  ACTIONS_AUTH_TOKEN_TTL_SECONDS: {{ .Values.actions.approverAuth.tokenTtlSeconds | quote }}

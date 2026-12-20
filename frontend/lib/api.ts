@@ -1,4 +1,4 @@
-import type { ActionDetail, ActionRecord, ActionsConfig, AuditEvent, ProposeResponse } from "./types";
+import type { ActionDetail, ActionRecord, ActionsConfig, ApproverSession, AuditEvent, ProposeResponse } from "./types";
 import type { AnomaliesResponse, DiagnoseResponse, IncidentSaved, UnhealthyPodsResponse } from "./types";
 
 // Same-origin `/api` is proxied by app/api/[...path] to BACKEND_URL (or localhost:8000).
@@ -172,14 +172,26 @@ export async function saveIncident(payload: {
 
 // ---- Safe actions ----
 
-async function postJson<T>(path: string, body?: unknown): Promise<T> {
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function authHeaders(token?: string | null): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function postJson<T>(path: string, body?: unknown, token?: string | null): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders(token) },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
-  if (!response.ok) throw new Error(await readError(response));
+  if (!response.ok) throw new ApiError(response.status, await readError(response));
   return response.json();
 }
 
@@ -191,10 +203,11 @@ async function getJson<T>(path: string): Promise<T> {
 
 export const fetchActionsConfig = () => getJson<ActionsConfig>("/actions/config");
 
-export const proposeActions = (namespace: string, name: string, actor: string) =>
+export const proposeActions = (namespace: string, name: string, actor?: string, token?: string | null) =>
   postJson<ProposeResponse>(
     `/pods/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}/actions/propose`,
-    { actor },
+    actor ? { actor } : {},
+    token,
   );
 
 export const fetchAction = (id: string) => getJson<ActionDetail>(`/actions/${encodeURIComponent(id)}`);
@@ -203,11 +216,20 @@ export const fetchActions = (limit = 100) => getJson<{ actions: ActionRecord[]; 
 
 export const fetchAudit = (limit = 300) => getJson<{ events: AuditEvent[]; count: number }>(`/audit?limit=${limit}`);
 
-export const approveAction = (id: string, actor: string, comment?: string) =>
-  postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/approve`, { actor, comment });
+export const approveAction = (id: string, actor?: string, token?: string | null, comment?: string) =>
+  postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/approve`, { actor, comment }, token);
 
-export const rejectAction = (id: string, actor: string, comment?: string) =>
-  postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/reject`, { actor, comment });
+export const rejectAction = (id: string, actor?: string, token?: string | null, comment?: string) =>
+  postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/reject`, { actor, comment }, token);
 
-export const revertAction = (id: string, actor: string) =>
-  postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/revert`, { actor });
+export const revertAction = (id: string, actor?: string, token?: string | null) =>
+  postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/revert`, { actor }, token);
+
+export const approverLogin = (username: string, password: string) =>
+  postJson<ApproverSession>("/auth/login", { username, password });
+
+export async function fetchApproverMe(token: string): Promise<{ username: string; method: string }> {
+  const response = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders(token), cache: "no-store" });
+  if (!response.ok) throw new ApiError(response.status, await readError(response));
+  return response.json();
+}

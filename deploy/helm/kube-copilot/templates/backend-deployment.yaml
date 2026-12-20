@@ -15,6 +15,9 @@ spec:
       labels:
         {{- include "kube-copilot.backend.selectorLabels" . | nindent 8 }}
       annotations:
+        {{- if or .Values.actions.approverAuth.existingSecret .Values.actions.approverAuth.approvers .Values.actions.approverAuth.signingSecret }}
+        checksum/approver-auth: {{ include (print $.Template.BasePath "/approver-auth-secret.yaml") . | sha256sum }}
+        {{- end }}
         prometheus.io/scrape: "true"
         prometheus.io/port: {{ .Values.backend.service.port | quote }}
         prometheus.io/path: /metrics
@@ -53,6 +56,25 @@ spec:
                 secretKeyRef:
                   name: {{ include "kube-copilot.llmSecretName" . }}
                   key: {{ .Values.llm.existingSecretKey | default "LLM_API_KEY" }}
+            {{- end }}
+            {{- $a := .Values.actions.approverAuth }}
+            {{- $authSecret := $a.existingSecret }}
+            {{- if and (not $authSecret) (or $a.approvers $a.signingSecret) }}
+            {{- $authSecret = printf "%s-approver-auth" (include "kube-copilot.fullname" .) }}
+            {{- end }}
+            {{- if $authSecret }}
+            - name: ACTIONS_APPROVERS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $authSecret }}
+                  key: {{ $a.approversKey | default "ACTIONS_APPROVERS" }}
+                  optional: true
+            - name: ACTIONS_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $authSecret }}
+                  key: {{ $a.signingSecretKey | default "ACTIONS_AUTH_SECRET" }}
+                  optional: true
             {{- end }}
             {{- with .Values.backend.extraEnv }}
             {{- toYaml . | nindent 12 }}

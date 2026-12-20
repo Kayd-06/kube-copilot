@@ -84,6 +84,22 @@ class Settings(BaseSettings):
     # SQLite audit log. Empty means backend/data/actions.sqlite.
     actions_audit_path: str = ""
 
+    # --- Approver authentication ---
+    # When true (default), approve/reject need a signed-in approver and the audit log
+    # records that identity. false restores the old self-declared name (insecure).
+    actions_approver_auth_required: bool = True
+    # JSON list: [{"username": "alice", "password_hash": "pbkdf2_sha256$...", "token_hash": "sha256$..."}]
+    actions_approvers: str = ""
+    # Optional path to a file holding the same JSON (for example a mounted Secret). Wins over ACTIONS_APPROVERS.
+    actions_approvers_file: str = ""
+    # HMAC key for session tokens. Empty = random per process (sessions end on restart;
+    # set it when running more than one backend replica).
+    actions_auth_secret: str = ""
+    actions_auth_token_ttl_seconds: int = 28800
+    # Failed logins per username allowed within the window before 429.
+    actions_auth_max_login_failures: int = 5
+    actions_auth_login_window_seconds: int = 300
+
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 

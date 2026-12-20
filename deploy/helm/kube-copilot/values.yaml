@@ -168,6 +168,24 @@ actions:
   maxPerHour: 10
   proposalTtlSeconds: 900
   verifyWindowSeconds: 180
+  # Approver authentication. When required (default), approve/reject need a
+  # signed-in approver and the audit log records that account. If no approvers
+  # are configured, approvals fail closed with HTTP 503.
+  approverAuth:
+    required: true
+    # Existing Secret holding the approvers JSON (key approversKey) and,
+    # optionally, the token signing secret (key signingSecretKey). Preferred.
+    existingSecret: ""
+    approversKey: ACTIONS_APPROVERS
+    signingSecretKey: ACTIONS_AUTH_SECRET
+    # Or inline: JSON list of {username, password_hash, token_hash}. Stored in a
+    # chart-managed Secret. Generate hashes with
+    # `python -m app.actions.auth_cli hash-password` / `new-token <user>`.
+    approvers: ""
+    # HMAC secret for session tokens. Empty = random per backend start, so
+    # sessions end when the backend restarts.
+    signingSecret: ""
+    tokenTtlSeconds: 28800
   # SQLite audit log at /data/actions.sqlite. Without persistence it lives in
   # an emptyDir and is lost when the pod is replaced.
   audit:

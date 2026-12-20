@@ -55,11 +55,50 @@ Anything else the model asks for (`kubectl_exec`, `delete_namespace`, `cordon_no
 - **Strict parameters**: exact parameter set per tool, Kubernetes name validation, integer replicas inside the bounds, scaling to the current count is a no-op and refused.
 - **Live target checks**: the Deployment must exist; rollback needs a previous revision; `delete_pod` needs a pod that is controlled by a ReplicaSet owned by a Deployment *and* is crashlooping.
 - **Server-side dry run** (`dryRun=All`) for every proposal, with a before/after diff in the UI. If the API server would refuse it, the proposal is blocked.
-- **Explicit human approval** with a recorded name; reject is recorded too.
+- **Explicit human approval by a signed-in approver** (see [Approver authentication](#approver-authentication)); reject is recorded too. The audit log stores the authenticated account.
 - **Policy re-check at approval** against fresh cluster state (for example, a pod that recovered on its own can no longer be deleted).
 - **Proposal TTL** (`ACTIONS_PROPOSAL_TTL_SECONDS`, 900): old proposals expire.
 - **One action in flight per workload**, a **per-workload cooldown** (`ACTIONS_COOLDOWN_SECONDS`, 120) and an **hourly cap** (`ACTIONS_MAX_PER_HOUR`, 10).
 - **Least-privilege RBAC** in Helm: only when `actions.enabled=true`, one `Role` per namespace in `actions.namespaces` (no ClusterRole) with `patch deployments`, `get/patch deployments/scale`, `delete pods`. The chart refuses to render with `kube-system` or another denied namespace, with no namespaces, or with more than one backend replica (the lock and SQLite log are per pod).
+
+## Approver authentication
+
+Approving or rejecting a proposal requires a signed-in approver, and the audit log records that account, not a name typed into the UI. This is on by default (`ACTIONS_APPROVER_AUTH_REQUIRED=true`).
+
+**Accounts.** Approvers are configured as a JSON list in `ACTIONS_APPROVERS`, or in a file named by `ACTIONS_APPROVERS_FILE` (for example a mounted Secret). Only hashes are stored:
+
+```json
+[
+  {"username": "alice", "password_hash": "pbkdf2_sha256$600000$..."},
+  {"username": "e2e-bot", "token_hash": "sha256$..."}
+]
+```
+
+- `password_hash` is PBKDF2-HMAC-SHA256 with a random salt. Create one with `cd backend && python -m app.actions.auth_cli hash-password` (it prompts, so the password is not echoed).
+- `token_hash` is the SHA-256 of a random API token, for scripts. `python -m app.actions.auth_cli new-token e2e-bot` prints the token once and the JSON entry to configure. Send the token as `Authorization: Bearer <token>`.
+- A plaintext `password` or `token` field is refused as a configuration error.
+
+**Sign-in.** `POST /auth/login` with `{"username": ..., "password": ...}` checks the password and returns a bearer token: `kca1.<payload>.<HMAC-SHA256 signature>`, valid for `ACTIONS_AUTH_TOKEN_TTL_SECONDS` (8 hours). The dashboard keeps it in `sessionStorage` and sends it as `Authorization: Bearer <token>` on approve, reject, propose and revert. `GET /auth/me` returns the identity behind a token. After `ACTIONS_AUTH_MAX_LOGIN_FAILURES` (5) failed sign-ins for a username within `ACTIONS_AUTH_LOGIN_WINDOW_SECONDS` (300), further attempts for that username get 429 until the window passes.
+
+**Signing secret.** `ACTIONS_AUTH_SECRET` signs session tokens (`python -m app.actions.auth_cli new-secret`). If it is empty, the backend generates a random secret at startup: that works for one backend, but sessions end when it restarts. Set it when you run more than one backend replica. Changing it or removing an approver invalidates that approver's sessions.
+
+**Enforcement.**
+
+| Request | Result |
+|---|---|
+| approve / reject, no token | 401, nothing runs |
+| approve / reject, invalid, expired or tampered token | 401 |
+| approve / reject, no approvers configured or bad config | 503 (fails closed) |
+| approve / reject, valid token | runs; `decided_by` is the account, audit actor is `approver:<username>` with `authenticated: true` and `auth_method` (`session` or `api_token`) |
+| propose / revert proposal | no sign-in needed (they only create proposals); a signed-in caller is recorded as `approver:<username>`, and an invalid token is refused with 401 |
+
+A self-declared `actor` in the body is ignored whenever a token is sent, and is never accepted for approve/reject while auth is required.
+
+**Switching it off.** `ACTIONS_APPROVER_AUTH_REQUIRED=false` (Helm `actions.approverAuth.required=false`) restores the old behaviour: approve/reject take a self-declared `actor` name, recorded as `human:<name>` with `authenticated: false`. Anyone who can reach the API can then approve under any name, so use it only for local demos. The dashboard shows the old name field only in this mode.
+
+**Helm.** Set `actions.approverAuth.existingSecret` to a Secret with keys `ACTIONS_APPROVERS` and optionally `ACTIONS_AUTH_SECRET` (preferred), or put the JSON inline in `actions.approverAuth.approvers` (and `signingSecret`), which the chart stores in its own Secret. The backend reads both keys as optional, so a missing key leaves approvals failing closed with 503 rather than stopping the pod.
+
+**Limits.** There are no roles: every configured approver can approve any proposal. Sessions cannot be revoked one by one before they expire; remove the approver or change the signing secret. Failed-login counters are per backend process.
 
 ## Verification
 
@@ -81,14 +120,16 @@ Exposed via `GET /audit` and `GET /actions/{id}` (with its timeline), and the `/
 | POST | `/pods/{ns}/{pod}/actions/propose` | body `{"actor": "name"}` optional; 403 when disabled |
 | GET | `/actions` | `?status=&namespace=&limit=` |
 | GET | `/actions/{id}` | record + timeline |
-| POST | `/actions/{id}/approve` | body `{"actor": "name", "comment": "..."}`; 409 not proposed / blocked / in flight / expired, 423 kill switch, 429 cooldown or cap |
-| POST | `/actions/{id}/reject` | body `{"actor": "name"}` |
+| POST | `/auth/login` | body `{"username": "...", "password": "..."}`; returns a bearer token; 401 wrong credentials, 429 too many failures, 503 no approvers configured |
+| GET | `/auth/me` | the approver behind the bearer token; 401 if not signed in |
+| POST | `/actions/{id}/approve` | `Authorization: Bearer <token>`; optional body `{"comment": "..."}`; 401 not signed in, 503 no approvers configured, 409 not proposed / blocked / in flight / expired, 423 kill switch, 429 cooldown or cap |
+| POST | `/actions/{id}/reject` | `Authorization: Bearer <token>`; optional body `{"comment": "..."}`; 401 not signed in |
 | POST | `/actions/{id}/revert` | creates a new revert proposal |
 | GET | `/audit` | `?action_id=&limit=` |
 
 ## Known limits
 
-- There is no authentication in Kube Copilot yet; the approver name is self-declared. Put the UI behind your SSO/ingress auth before enabling actions anywhere shared.
+- Approver authentication uses configured local accounts, not SSO/OIDC. Read endpoints (proposals, audit log) are still unauthenticated, so put the UI behind your ingress auth if the data is sensitive.
 - Only Deployments (and their pods) are supported, not StatefulSets or DaemonSets.
 - The lock and audit log are per backend pod, so the chart forces one backend replica when actions are on.
 - Verification proves the Deployment converged and stayed healthy for 20 s. It does not prove the application is correct for users.

@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from app.actions.auth import ApproverAuth
 from app.actions.cluster import ActionsCluster
 from app.actions.proposer import ActionProposer
 from app.actions.service import ActionService
@@ -72,6 +73,11 @@ def get_action_service() -> ActionService:
     )
 
 
+@lru_cache
+def get_approver_auth() -> ApproverAuth:
+    return ApproverAuth(get_settings())
+
+
 def clear_caches() -> None:
     """Drop cached settings and clients. Useful in tests."""
     get_settings.cache_clear()
@@ -84,6 +90,7 @@ def clear_caches() -> None:
     get_anomaly_scorer.cache_clear()
     get_lifecycle_detector.cache_clear()
     get_action_service.cache_clear()
+    get_approver_auth.cache_clear()
 
 
 def settings() -> Settings:

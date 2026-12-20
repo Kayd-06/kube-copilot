@@ -2,23 +2,84 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from dataclasses import dataclass
 
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
+
+from app.actions.auth import ApproverAuth
 from app.actions.models import (
+    ApproverMe,
     ActionDetail,
     ActionRecord,
     ActionsConfigOut,
     ActionsListResponse,
     AuditResponse,
     DecisionBody,
+    LoginBody,
+    LoginResponse,
     ProposeResponse,
 )
 from app.actions.service import ActionError, ActionService
-from app.deps import get_action_service
+from app.deps import get_action_service, get_approver_auth
 from app.k8s_client import K8sUnavailableError, PodNotFoundError
 from app.llm_explainer import LLMError
 
 router = APIRouter(tags=["actions"])
+
+
+@dataclass(frozen=True)
+class Actor:
+    name: str
+    authenticated: bool
+    method: str  # "session", "api_token" or "self_declared"
+
+
+def _actor(
+    auth: ApproverAuth,
+    authorization: str | None,
+    body: DecisionBody | None,
+    *,
+    decision: bool,
+) -> Actor:
+    """Who is making this request.
+
+    With approver auth required, approve/reject need a valid bearer token and the
+    self-declared ``actor`` is ignored. Proposals and revert proposals may be
+    anonymous, but a presented token must be valid. A valid token is always used
+    when present, even if auth is not required.
+    """
+    identity = auth.authenticate(authorization)
+    if authorization and identity is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired approver token. Sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if identity is not None:
+        return Actor(identity.username, True, identity.method)
+    if decision and auth.required:
+        if not auth.configured:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Approver authentication is required but no approvers are configured"
+                    + (f" ({auth.config_error})" if auth.config_error else "")
+                    + ". Set ACTIONS_APPROVERS (see docs/SAFE_ACTIONS.md)."
+                ),
+            )
+        raise HTTPException(
+            status_code=401,
+            detail="Sign in as an approver to approve or reject actions.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    declared = (body.actor or "").strip() if body else ""
+    if decision and not declared:
+        raise HTTPException(status_code=422, detail="actor is required when approver authentication is off")
+    return Actor(declared, False, "self_declared")
+
+
+def _audit_actor(actor: Actor) -> dict:
+    return {"authenticated": actor.authenticated, "auth_method": actor.method}
 
 
 def _http(exc: Exception) -> HTTPException:
@@ -43,10 +104,14 @@ def propose_actions(
     namespace: str,
     name: str,
     body: DecisionBody | None = Body(default=None),
+    authorization: str | None = Header(default=None),
     service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
 ) -> ProposeResponse:
     try:
-        return service.propose(namespace, name, actor=f"human:{body.actor}" if body else "system")
+        actor = _actor(auth, authorization, body, decision=False)
+        who = f"approver:{actor.name}" if actor.authenticated else (f"human:{actor.name}" if actor.name else "system")
+        return service.propose(namespace, name, actor=who)
     except (ActionError, PodNotFoundError, K8sUnavailableError, LLMError) as exc:
         raise _http(exc) from exc
 
@@ -72,31 +137,49 @@ def get_action(action_id: str, service: ActionService = Depends(get_action_servi
 
 @router.post("/actions/{action_id}/approve", response_model=ActionRecord)
 def approve_action(
-    action_id: str, body: DecisionBody, service: ActionService = Depends(get_action_service)
+    action_id: str,
+    body: DecisionBody | None = Body(default=None),
+    authorization: str | None = Header(default=None),
+    service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
 ) -> ActionRecord:
+    actor = _actor(auth, authorization, body, decision=True)
     try:
-        return service.approve(action_id, body.actor, body.comment)
+        return service.approve(action_id, actor.name, body.comment if body else None, **_audit_actor(actor))
     except (ActionError, K8sUnavailableError) as exc:
         raise _http(exc) from exc
 
 
 @router.post("/actions/{action_id}/reject", response_model=ActionRecord)
 def reject_action(
-    action_id: str, body: DecisionBody, service: ActionService = Depends(get_action_service)
+    action_id: str,
+    body: DecisionBody | None = Body(default=None),
+    authorization: str | None = Header(default=None),
+    service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
 ) -> ActionRecord:
+    actor = _actor(auth, authorization, body, decision=True)
     try:
-        return service.reject(action_id, body.actor, body.comment)
+        return service.reject(action_id, actor.name, body.comment if body else None, **_audit_actor(actor))
     except ActionError as exc:
         raise _http(exc) from exc
 
 
 @router.post("/actions/{action_id}/revert", response_model=ActionRecord)
 def revert_action(
-    action_id: str, body: DecisionBody, service: ActionService = Depends(get_action_service)
+    action_id: str,
+    body: DecisionBody | None = Body(default=None),
+    authorization: str | None = Header(default=None),
+    service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
 ) -> ActionRecord:
     """Creates a *new* proposal that undoes the action. It still needs its own approval."""
+    actor = _actor(auth, authorization, body, decision=False)
+    name = actor.name or ("anonymous" if auth.required else "")
+    if not name:
+        raise HTTPException(status_code=422, detail="actor is required when approver authentication is off")
     try:
-        return service.propose_revert(action_id, body.actor)
+        return service.propose_revert(action_id, name)
     except (ActionError, K8sUnavailableError) as exc:
         raise _http(exc) from exc
 
@@ -109,3 +192,33 @@ def audit_log(
 ) -> AuditResponse:
     events = service.store.audit_events(action_id=action_id, limit=limit)
     return AuditResponse(events=events, count=len(events))
+
+
+# ------------------------------------------------------------------ approver auth
+@router.post("/auth/login", response_model=LoginResponse)
+def approver_login(body: LoginBody, auth: ApproverAuth = Depends(get_approver_auth)) -> LoginResponse:
+    if auth.config_error:
+        raise HTTPException(status_code=503, detail=f"Approver authentication is misconfigured: {auth.config_error}")
+    if not auth.configured:
+        raise HTTPException(status_code=503, detail="No approvers are configured. Set ACTIONS_APPROVERS.")
+    username = body.username.strip()
+    if auth.login_blocked(username):
+        raise HTTPException(status_code=429, detail="Too many failed sign-in attempts. Try again later.")
+    result = auth.login(username, body.password)
+    if result is None:
+        raise HTTPException(status_code=401, detail="Wrong username or password.")
+    token, exp = result
+    return LoginResponse(token=token, username=username, expires_at=exp)
+
+
+@router.get("/auth/me", response_model=ApproverMe)
+def approver_me(
+    authorization: str | None = Header(default=None),
+    auth: ApproverAuth = Depends(get_approver_auth),
+) -> ApproverMe:
+    identity = auth.authenticate(authorization)
+    if identity is None:
+        raise HTTPException(
+            status_code=401, detail="Not signed in.", headers={"WWW-Authenticate": "Bearer"}
+        )
+    return ApproverMe(username=identity.username, method=identity.method)
