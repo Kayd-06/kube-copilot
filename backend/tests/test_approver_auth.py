@@ -82,8 +82,9 @@ def executed(cluster):
     return [a for a in cluster.applied if not a[2]]
 
 
-def audit(client):
-    return client.get("/audit").json()["events"]
+def audit(client, headers=None):
+    # Reading the audit log needs a signed-in approver (see test_read_auth.py).
+    return client.get("/audit", headers=login(client) if headers is None else headers).json()["events"]
 
 
 def test_config_reports_auth(make):
@@ -126,7 +127,7 @@ def test_approve_without_sign_in_is_401_and_nothing_runs(make):
     assert client.post(f"/actions/{action['id']}/reject", json={"actor": "alice"}).status_code == 401
     assert client.post(f"/actions/{action['id']}/approve").status_code == 401
     assert executed(cluster) == []
-    assert client.get(f"/actions/{action['id']}").json()["status"] == "proposed"
+    assert client.get(f"/actions/{action['id']}", headers=login(client)).json()["status"] == "proposed"
 
 
 def test_approve_records_authenticated_identity_not_typed_name(make):
@@ -234,7 +235,7 @@ def test_auth_off_keeps_self_declared_name(make):
     assert client.post(f"/actions/{action['id']}/approve", json={}).status_code == 422
     r = client.post(f"/actions/{action['id']}/approve", json={"actor": "typed-name"})
     assert r.status_code == 200 and r.json()["decided_by"] == "typed-name"
-    approved = [e for e in audit(client) if e["event"] == "approved"]
+    approved = [e for e in audit(client, {}) if e["event"] == "approved"]
     assert approved[0]["actor"] == "human:typed-name" and approved[0]["detail"]["authenticated"] is False
 
 

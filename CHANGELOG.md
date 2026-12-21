@@ -7,6 +7,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Changed
+
+- **Sign-in to read proposals and the audit log.** While approver authentication is on (the default), `GET /actions`, `GET /actions/{id}` and `GET /audit` need `Authorization: Bearer <token>` from a signed-in approver, checked the same way as approve/reject: 401 without a valid token, 503 when no approvers are configured. With `ACTIONS_APPROVER_AUTH_REQUIRED=false` reads stay open as before. Shared (multi-replica) mode behaves the same. `/actions/config`, health, diagnosis, anomaly and disruption endpoints stay public; they return no action or audit data. The dashboard's audit log page asks for sign-in with the existing sign-in form and sends the token, and proposal cards fetch details and timelines with the token. **Breaking for API clients** that read these endpoints without a token.
+
 ## [1.0.0] — 2026-12-22
 
 ### Changed

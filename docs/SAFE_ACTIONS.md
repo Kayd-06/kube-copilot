@@ -121,7 +121,7 @@ Approving or rejecting a proposal requires a signed-in approver, and the audit l
 - `token_hash` is the SHA-256 of a random API token, for scripts. `python -m app.actions.auth_cli new-token e2e-bot` prints the token once and the JSON entry to configure. Send the token as `Authorization: Bearer <token>`.
 - A plaintext `password` or `token` field is refused as a configuration error.
 
-**Sign-in.** `POST /auth/login` with `{"username": ..., "password": ...}` checks the password and returns a bearer token: `kca1.<payload>.<HMAC-SHA256 signature>`, valid for `ACTIONS_AUTH_TOKEN_TTL_SECONDS` (8 hours). The dashboard keeps it in `sessionStorage` and sends it as `Authorization: Bearer <token>` on approve, reject, propose and revert. `GET /auth/me` returns the identity behind a token. After `ACTIONS_AUTH_MAX_LOGIN_FAILURES` (5) failed sign-ins for a username within `ACTIONS_AUTH_LOGIN_WINDOW_SECONDS` (300), further attempts for that username get 429 until the window passes.
+**Sign-in.** `POST /auth/login` with `{"username": ..., "password": ...}` checks the password and returns a bearer token: `kca1.<payload>.<HMAC-SHA256 signature>`, valid for `ACTIONS_AUTH_TOKEN_TTL_SECONDS` (8 hours). The dashboard keeps it in `sessionStorage` and sends it as `Authorization: Bearer <token>` on approve, reject, propose and revert, and when reading action details, proposals and the audit log. `GET /auth/me` returns the identity behind a token. After `ACTIONS_AUTH_MAX_LOGIN_FAILURES` (5) failed sign-ins for a username within `ACTIONS_AUTH_LOGIN_WINDOW_SECONDS` (300), further attempts for that username get 429 until the window passes.
 
 **Signing secret.** `ACTIONS_AUTH_SECRET` signs session tokens (`python -m app.actions.auth_cli new-secret`). If it is empty, the backend generates a random secret at startup: that works for one backend, but sessions end when it restarts. Set it when you run more than one backend replica. Changing it or removing an approver invalidates that approver's sessions.
 
@@ -134,6 +134,11 @@ Approving or rejecting a proposal requires a signed-in approver, and the audit l
 | approve / reject, no approvers configured or bad config | 503 (fails closed) |
 | approve / reject, valid token | runs; `decided_by` is the account, audit actor is `approver:<username>` with `authenticated: true` and `auth_method` (`session` or `api_token`) |
 | propose / revert proposal | no sign-in needed (they only create proposals); a signed-in caller is recorded as `approver:<username>`, and an invalid token is refused with 401 |
+| `GET /actions`, `GET /actions/{id}`, `GET /audit`, no token | 401 |
+| same reads, invalid, expired or tampered token | 401 |
+| same reads, no approvers configured or bad config | 503 (fails closed) |
+| same reads, valid session or API token | 200 |
+| same reads, `ACTIONS_APPROVER_AUTH_REQUIRED=false` | open, as before |
 
 A self-declared `actor` in the body is ignored whenever a token is sent, and is never accepted for approve/reject while auth is required.
 
@@ -161,18 +166,19 @@ Exposed via `GET /audit` and `GET /actions/{id}` (with its timeline), and the `/
 |---|---|---|
 | GET | `/actions/config` | enabled, kill switch, namespaces, bounds |
 | POST | `/pods/{ns}/{pod}/actions/propose` | body `{"actor": "name"}` optional; 403 when disabled |
-| GET | `/actions` | `?status=&namespace=&limit=` |
-| GET | `/actions/{id}` | record + timeline |
+| GET | `/actions` | `?status=&namespace=&limit=`; signed-in approver required |
+| GET | `/actions/{id}` | record + timeline; signed-in approver required |
 | POST | `/auth/login` | body `{"username": "...", "password": "..."}`; returns a bearer token; 401 wrong credentials, 429 too many failures, 503 no approvers configured |
 | GET | `/auth/me` | the approver behind the bearer token; 401 if not signed in |
 | POST | `/actions/{id}/approve` | `Authorization: Bearer <token>`; optional body `{"comment": "..."}`; 401 not signed in, 503 no approvers configured, 409 not proposed / blocked / in flight / expired, 423 kill switch, 429 cooldown or cap |
 | POST | `/actions/{id}/reject` | `Authorization: Bearer <token>`; optional body `{"comment": "..."}`; 401 not signed in |
 | POST | `/actions/{id}/revert` | creates a new revert proposal |
-| GET | `/audit` | `?action_id=&limit=` |
+| GET | `/audit` | `?action_id=&limit=`; signed-in approver required |
 
 ## Known limits
 
-- Approver authentication uses configured local accounts, not SSO/OIDC. Read endpoints (proposals, audit log) are still unauthenticated, so put the UI behind your ingress auth if the data is sensitive.
+- Approver authentication uses configured local accounts, not SSO/OIDC.
+- Anyone who can reach the API can still create a proposal (`POST /pods/{ns}/{name}/actions/propose`) and see the proposals in that response, including the dry-run diff. Listing earlier proposals, reading action details and the audit log need a signed-in approver.
 - StatefulSets and DaemonSets with `updateStrategy: OnDelete`, and partitioned StatefulSets, cannot be restarted or rolled back by Kube Copilot (blocked with the reason).
 - The StatefulSet/DaemonSet paths are covered by unit tests with mocked Kubernetes clients and the Helm render; they have not been measured end to end on a live cluster the way the Deployment scenarios were.
 - By default the lock and audit log are per backend pod, so the chart allows one backend replica when actions are on unless shared mode is enabled ([Multiple backend replicas](#multiple-backend-replicas)).
