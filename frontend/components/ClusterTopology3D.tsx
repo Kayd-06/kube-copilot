@@ -606,7 +606,8 @@ export function ClusterTopology3D({
           const shortName = node.name.length > 30 ? node.name.slice(0, 28) + "…" : node.name;
           const tw = ctx.measureText(shortName).width + 16;
           const lx = Math.min(Math.max(res.topCenter.sx, tw / 2 + 6), width - tw / 2 - 6);
-          const ly = res.topCenter.sy - 20;
+          // Keep the label inside the canvas when the pod is near the top edge.
+          const ly = Math.max(res.topCenter.sy - 20, 17);
           roundRect(lx - tw / 2, ly - 11, tw, 22, 6);
           ctx.fillStyle = "#141518";
           ctx.fill();
@@ -991,17 +992,17 @@ export function ClusterTopology3D({
         {/* Hover tooltip */}
         {hovered && (
           <div
-            className="pointer-events-none absolute z-20 w-64 rounded-lg border border-[#d0d3cb] bg-white p-3 shadow-lg"
+            className="pointer-events-none absolute z-20 w-max max-w-[300px] rounded-lg border border-[#d0d3cb] bg-white p-3 shadow-lg"
             style={{
               left: Math.min(
                 Math.max(12, hovered.x + 16),
-                (containerRef.current?.clientWidth || 500) - 270,
+                (containerRef.current?.clientWidth || 500) - 312,
               ),
               top: Math.max(12, hovered.y - 24),
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="break-all font-mono text-[13px] font-semibold text-[#141518]">
+              <span className="break-words font-mono text-[13px] font-semibold text-[#141518]">
                 {hovered.node.name}
               </span>
               <span

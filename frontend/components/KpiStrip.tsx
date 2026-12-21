@@ -50,7 +50,7 @@ export function KpiStrip({
             {loading ? "—" : pods.length}
           </span>
           <span className="text-xs text-[#767d8d] tabular-nums">
-            {totalRestarts > 0 ? `${totalRestarts} restarts across them` : "Active incidents"}
+            {totalRestarts > 0 ? `${totalRestarts} restarts on these pods` : "Active incidents"}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5 text-xs">

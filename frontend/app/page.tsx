@@ -709,20 +709,18 @@ export default function HomePage() {
                                 <span>·</span>
                                 <span>{pod.phase}</span>
                                 {pod.restart_count > 0 && (
-                                  <>
-                                    <span>·</span>
+                                  <span className="whitespace-nowrap">
+                                    <span className="mr-2">·</span>
                                     <span className="font-mono text-rose-700 tabular-nums">
                                       {pod.restart_count} restarts
                                     </span>
-                                  </>
+                                  </span>
                                 )}
                                 {pod.node && (
-                                  <>
-                                    <span>·</span>
-                                    <span className="truncate font-mono text-xs">
-                                      {pod.node}
-                                    </span>
-                                  </>
+                                  <span className="whitespace-nowrap">
+                                    <span className="mr-2">·</span>
+                                    <span className="font-mono text-xs">node {pod.node}</span>
+                                  </span>
                                 )}
                               </p>
                             </div>
@@ -922,10 +920,13 @@ export default function HomePage() {
             <div className="flex items-center justify-between border-b border-[#e4e4dd] bg-[#fafaf8] px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-[#141518]" />
-                <h2 className="text-sm font-semibold text-[#141518]">Diagnosis &amp; Remediation</h2>
+                <h2 className="whitespace-nowrap text-sm font-semibold text-[#141518]">Diagnosis &amp; Remediation</h2>
               </div>
               {selectedLabel && (
-                <span className="max-w-[240px] truncate rounded bg-[#efefea] px-2 py-0.5 font-mono text-xs text-[#4e5463]">
+                <span
+                  title={selectedLabel}
+                  className="min-w-0 truncate rounded bg-[#efefea] px-2 py-0.5 text-right font-mono text-xs text-[#4e5463]"
+                >
                   {selectedLabel}
                 </span>
               )}
@@ -1208,7 +1209,7 @@ function AnomalyDetails({ item }: { item: AnomalyScore }) {
           {item.is_anomaly ? "flagged" : "ok"} · {item.score.toFixed(2)}
         </span>
         <SparklineChart series={item.series} flagged={item.is_anomaly} />
-        <ul className="min-w-0 flex-1 space-y-0.5 text-xs text-[#4e5463]">
+        <ul className="min-w-0 flex-1 basis-56 space-y-0.5 text-xs text-[#4e5463]">
           {item.contributing_features.slice(0, 3).map((feat) => (
             <li key={feat.name} className="font-mono text-xs">
               {feat.name}: {feat.value.toFixed(2)} ({feat.direction}, z={feat.zscore.toFixed(1)})
@@ -1217,7 +1218,7 @@ function AnomalyDetails({ item }: { item: AnomalyScore }) {
           {(item.lifecycle_signals ?? []).slice(-3).map((signal) => (
             <li
               key={`${signal.kind}-${signal.at}-${signal.pod ?? ""}`}
-              className="text-xs text-rose-700"
+              className="break-words text-xs text-rose-700"
             >
               {signalLabel(signal)}
               {signal.pod ? ` · ${signal.pod}` : ""}
