@@ -16,7 +16,7 @@ export function SparklineChart({
   const values = series.map((sample) => sample.memory_mib);
   if (values.length < 2) {
     return (
-      <span className="inline-block w-28 font-mono text-[10px] text-[#767d8d]">
+      <span className="inline-block w-28 font-mono text-[11.5px] text-[#767d8d]">
         no series yet
       </span>
     );

@@ -38,7 +38,7 @@ export function KpiStrip({
       {/* Unhealthy Pods */}
       <div className="relative overflow-hidden rounded-xl border border-[#e4e4dd] bg-white p-4 shadow-2xs transition hover:border-[#cfcfc5]">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#767d8d]">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-[#767d8d]">
             Unhealthy pods
           </span>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
@@ -50,10 +50,10 @@ export function KpiStrip({
             {loading ? "—" : pods.length}
           </span>
           <span className="text-xs text-[#767d8d] tabular-nums">
-            {totalRestarts > 0 ? `${totalRestarts} total restarts` : "Active incidents"}
+            {totalRestarts > 0 ? `${totalRestarts} restarts across them` : "Active incidents"}
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+        <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
           {crashCount > 0 && (
             <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-rose-700 ring-1 ring-rose-200/80">
               {crashCount} crash
@@ -80,7 +80,7 @@ export function KpiStrip({
       {/* Flagged Anomalies */}
       <div className="relative overflow-hidden rounded-xl border border-[#e4e4dd] bg-white p-4 shadow-2xs transition hover:border-[#cfcfc5]">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#767d8d]">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-[#767d8d]">
             Flagged anomalies
           </span>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
@@ -104,7 +104,7 @@ export function KpiStrip({
               style={{ width: `${anomaliesLoading ? 0 : flaggedRatio}%` }}
             />
           </div>
-          <p className="mt-1.5 font-mono text-[10px] text-[#767d8d]">
+          <p className="mt-1.5 font-mono text-[11.5px] text-[#767d8d]">
             Isolation Forest · CPU, memory &amp; restarts
           </p>
         </div>
@@ -113,7 +113,7 @@ export function KpiStrip({
       {/* Workload Disruptions */}
       <div className="relative overflow-hidden rounded-xl border border-[#e4e4dd] bg-white p-4 shadow-2xs transition hover:border-[#cfcfc5]">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#767d8d]">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-[#767d8d]">
             Workload disruptions
           </span>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
@@ -124,22 +124,41 @@ export function KpiStrip({
           <span className="font-mono text-2xl font-semibold tracking-tight text-[#141518] tabular-nums">
             {anomaliesLoading ? "—" : disruptions.length}
           </span>
-          <span className="text-xs text-[#767d8d]">lifecycle events</span>
+          <span className="text-xs text-[#767d8d]">affected workloads</span>
         </div>
-        <p className="mt-3 truncate text-xs text-[#4e5463]">
-          {disruptions.length > 0
-            ? disruptions
-                .slice(0, 2)
-                .map((d) => d.workload)
-                .join(", ") + (disruptions.length > 2 ? ` +${disruptions.length - 2} more` : "")
-            : "No recent replica dips or kills"}
-        </p>
+        <div className="mt-3 flex flex-wrap gap-1">
+          {disruptions.length > 0 ? (
+            <>
+              {disruptions.slice(0, 4).map((d) => (
+                <span
+                  key={`${d.namespace}/${d.workload}`}
+                  className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-xs text-orange-800 ring-1 ring-orange-200/80"
+                >
+                  {d.workload}
+                </span>
+              ))}
+              {disruptions.length > 4 && (
+                <span
+                  className="rounded bg-[#efefea] px-1.5 py-0.5 font-mono text-xs text-[#4e5463]"
+                  title={disruptions
+                    .slice(4)
+                    .map((d) => d.workload)
+                    .join(", ")}
+                >
+                  +{disruptions.length - 4} more
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-xs text-[#5f6675]">No recent replica dips or kills</span>
+          )}
+        </div>
       </div>
 
       {/* Affected Namespaces */}
       <div className="relative overflow-hidden rounded-xl border border-[#e4e4dd] bg-white p-4 shadow-2xs transition hover:border-[#cfcfc5]">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#767d8d]">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-[#767d8d]">
             Affected namespaces
           </span>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
@@ -158,7 +177,7 @@ export function KpiStrip({
             .map((ns) => (
               <span
                 key={ns}
-                className="rounded bg-[#efefea] px-1.5 py-0.5 font-mono text-[11px] text-[#4e5463]"
+                className="rounded bg-[#efefea] px-1.5 py-0.5 font-mono text-xs text-[#4e5463]"
               >
                 {ns}
               </span>

@@ -84,7 +84,7 @@ function ConfidenceBar({ value }: { value: number }) {
     pct >= 80 ? "bg-emerald-500" : pct >= 55 ? "bg-amber-500" : "bg-rose-500";
   return (
     <div className="flex items-center gap-2.5">
-      <span className="font-mono text-[10px] uppercase tracking-wider text-[#767d8d]">
+      <span className="font-mono text-[11.5px] uppercase tracking-wider text-[#767d8d]">
         Confidence
       </span>
       <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#e4e4dd]">
@@ -393,7 +393,7 @@ export default function HomePage() {
         <section id="topology" className="scroll-mt-20">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#4e5463]">
+              <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#4e5463]">
                 Cluster Spatial View
               </h2>
               <span className="text-xs text-[#767d8d]">
@@ -418,8 +418,8 @@ export default function HomePage() {
           </div>
 
           {showTopology && (
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.75fr)]">
-              <div className="h-[345px]">
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.7fr)]">
+              <div className="h-[470px]">
                 <ClusterTopology3D
                   pods={pods}
                   anomalies={anomalies}
@@ -439,11 +439,11 @@ export default function HomePage() {
                 <div className="flex items-center justify-between border-b border-[#e4e4dd] bg-[#fafaf8] px-4 py-2.5">
                   <div className="flex items-center gap-2">
                     <Flame className="h-3.5 w-3.5 text-orange-600" />
-                    <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#141518]">
+                    <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#141518]">
                       Workload Disruptions
                     </h3>
                   </div>
-                  <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-orange-800 ring-1 ring-orange-200 tabular-nums">
+                  <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-orange-800 ring-1 ring-orange-200 tabular-nums">
                     {filteredDisruptions.length}
                   </span>
                 </div>
@@ -457,7 +457,7 @@ export default function HomePage() {
                   {!anomaliesLoading && filteredDisruptions.length === 0 && (
                     <div className="flex h-full flex-col items-center justify-center text-center">
                       <p className="text-xs font-medium text-[#4e5463]">No active disruptions</p>
-                      <p className="mt-1 max-w-[220px] text-[11px] text-[#767d8d]">
+                      <p className="mt-1 max-w-[220px] text-xs text-[#767d8d]">
                         Pod kills, replacements, and replica dips from K8s events appear here.
                       </p>
                     </div>
@@ -475,11 +475,11 @@ export default function HomePage() {
                             </p>
                             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
                           </div>
-                          <p className="mt-1 text-[11px] leading-4 text-[#4e5463]">
+                          <p className="mt-1 text-xs leading-4 text-[#4e5463]">
                             {item.summary}
                           </p>
                           {item.pods.length > 0 && (
-                            <p className="mt-1 truncate font-mono text-[10px] text-[#767d8d]">
+                            <p className="mt-1 break-all font-mono text-[11.5px] leading-4 text-[#5f6675]">
                               pods: {item.pods.join(", ")}
                             </p>
                           )}
@@ -496,7 +496,7 @@ export default function HomePage() {
         {/* 3. Namespace Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by namespace">
-            <span className="mr-1 font-mono text-[10px] font-medium uppercase tracking-wider text-[#767d8d]">
+            <span className="mr-1 font-mono text-[11.5px] font-medium uppercase tracking-wider text-[#767d8d]">
               Namespace
             </span>
             <button
@@ -559,7 +559,7 @@ export default function HomePage() {
                 >
                   <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
                   Unhealthy pods
-                  <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 tabular-nums">
+                  <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-[11.5px] text-rose-700 tabular-nums">
                     {filteredPods.length}
                   </span>
                 </button>
@@ -574,7 +574,7 @@ export default function HomePage() {
                 >
                   <Radar className="h-3.5 w-3.5 text-amber-600" />
                   Anomalies
-                  <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] text-amber-800 tabular-nums">
+                  <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11.5px] text-amber-800 tabular-nums">
                     {flaggedCount}/{anomalies.length}
                   </span>
                 </button>
@@ -589,7 +589,7 @@ export default function HomePage() {
                 >
                   <Flame className="h-3.5 w-3.5 text-orange-600" />
                   Disruptions
-                  <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px] text-orange-800 tabular-nums">
+                  <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[11.5px] text-orange-800 tabular-nums">
                     {filteredDisruptions.length}
                   </span>
                 </button>
@@ -703,7 +703,7 @@ export default function HomePage() {
                                 </span>
                               </div>
                               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[#767d8d]">
-                                <span className="font-mono text-[11px] text-[#4e5463]">
+                                <span className="font-mono text-xs text-[#4e5463]">
                                   {pod.namespace}
                                 </span>
                                 <span>·</span>
@@ -719,7 +719,7 @@ export default function HomePage() {
                                 {pod.node && (
                                   <>
                                     <span>·</span>
-                                    <span className="truncate font-mono text-[11px]">
+                                    <span className="truncate font-mono text-xs">
                                       {pod.node}
                                     </span>
                                   </>
@@ -728,7 +728,7 @@ export default function HomePage() {
                             </div>
 
                             <span
-                              className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ring-1 ${reasonTone(pod.reason)}`}
+                              className={`rounded-md px-2 py-0.5 font-mono text-xs font-medium ring-1 ${reasonTone(pod.reason)}`}
                             >
                               {pod.reason || pod.phase}
                             </span>
@@ -751,7 +751,7 @@ export default function HomePage() {
                           {isExpanded && (
                             <div className="border-t border-[#efefea] bg-[#fafaf8] px-11 py-3 text-xs text-[#4e5463]">
                               {pod.message ? (
-                                <p className="font-mono text-[11px] leading-5 text-[#141518]">
+                                <p className="font-mono text-xs leading-5 text-[#141518]">
                                   {pod.message}
                                 </p>
                               ) : (
@@ -762,7 +762,7 @@ export default function HomePage() {
                                   {pod.containers.map((c) => (
                                     <span
                                       key={c.name}
-                                      className="rounded border border-[#e4e4dd] bg-white px-2 py-0.5 font-mono text-[10px] text-[#4e5463]"
+                                      className="rounded border border-[#e4e4dd] bg-white px-2 py-0.5 font-mono text-[11.5px] text-[#4e5463]"
                                     >
                                       {c.name}: {c.state} ({c.restart_count} restarts)
                                     </span>
@@ -830,7 +830,7 @@ export default function HomePage() {
                               {item.name}
                             </p>
                             <p className="mt-0.5 truncate text-xs text-[#767d8d]">
-                              <span className="font-mono text-[11px] text-[#4e5463]">
+                              <span className="font-mono text-xs text-[#4e5463]">
                                 {item.namespace}
                               </span>
                               {" · "}
@@ -845,7 +845,7 @@ export default function HomePage() {
                           <SparklineChart series={item.series} flagged={item.is_anomaly} />
 
                           <span
-                            className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ring-1 tabular-nums ${scoreTone(item.score, item.is_anomaly)}`}
+                            className={`rounded-md px-2 py-0.5 font-mono text-xs font-medium ring-1 tabular-nums ${scoreTone(item.score, item.is_anomaly)}`}
                           >
                             {item.is_anomaly ? "flagged" : "ok"} · {item.score.toFixed(2)}
                           </span>
@@ -888,7 +888,7 @@ export default function HomePage() {
                           <p className="font-mono text-sm font-semibold text-[#141518]">
                             {item.namespace}/{item.workload}
                           </p>
-                          <span className="rounded bg-rose-100 px-2 py-0.5 font-mono text-[10px] font-medium text-rose-800">
+                          <span className="rounded bg-rose-100 px-2 py-0.5 font-mono text-[11.5px] font-medium text-rose-800">
                             disrupted
                           </span>
                         </div>
@@ -898,7 +898,7 @@ export default function HomePage() {
                             {item.pods.map((p) => (
                               <span
                                 key={p}
-                                className="rounded border border-rose-200 bg-white px-2 py-0.5 font-mono text-[10px] text-[#4e5463]"
+                                className="rounded border border-rose-200 bg-white px-2 py-0.5 font-mono text-[11.5px] text-[#4e5463]"
                               >
                                 {p}
                               </span>
@@ -925,7 +925,7 @@ export default function HomePage() {
                 <h2 className="text-sm font-semibold text-[#141518]">Diagnosis &amp; Remediation</h2>
               </div>
               {selectedLabel && (
-                <span className="max-w-[240px] truncate rounded bg-[#efefea] px-2 py-0.5 font-mono text-[11px] text-[#4e5463]">
+                <span className="max-w-[240px] truncate rounded bg-[#efefea] px-2 py-0.5 font-mono text-xs text-[#4e5463]">
                   {selectedLabel}
                 </span>
               )}
@@ -940,7 +940,7 @@ export default function HomePage() {
                       Select any pod to stream a root-cause diagnosis
                     </p>
                     <p className="mt-1 text-xs leading-5 text-[#767d8d]">
-                      Click a monolith in the 3D cluster map or press Diagnose on a pod. Kube
+                      Click a pod in the 3D cluster map or press Diagnose on a pod. Kube
                       Copilot collects container logs and events, retrieves matching runbooks, and
                       proposes policy-checked safe remediations.
                     </p>
@@ -948,7 +948,7 @@ export default function HomePage() {
 
                   {pods.length > 0 && (
                     <div className="rounded-xl border border-[#e4e4dd] bg-[#fafaf8] p-3.5">
-                      <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#767d8d]">
+                      <p className="mb-2 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#767d8d]">
                         Quick diagnose unhealthy pods
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -957,7 +957,7 @@ export default function HomePage() {
                             key={podKey(p)}
                             type="button"
                             onClick={() => void onDiagnose(p)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#d1d1c8] bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#141518] shadow-2xs transition hover:border-[#141518] hover:bg-[#141518] hover:text-white"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#d1d1c8] bg-white px-2.5 py-1.5 font-mono text-xs text-[#141518] shadow-2xs transition hover:border-[#141518] hover:bg-[#141518] hover:text-white"
                           >
                             <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                             {p.name.split("-").slice(0, 2).join("-")}
@@ -967,19 +967,19 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  <ol className="grid grid-cols-3 gap-2.5 border-t border-[#efefea] pt-4 text-[11px] text-[#4e5463]">
+                  <ol className="grid grid-cols-3 gap-2.5 border-t border-[#efefea] pt-4 text-xs text-[#4e5463]">
                     <li className="rounded-lg bg-[#fafaf8] p-2.5">
-                      <span className="font-mono text-[10px] font-semibold text-[#767d8d]">01</span>
+                      <span className="font-mono text-[11.5px] font-semibold text-[#767d8d]">01</span>
                       <p className="mt-0.5 font-medium text-[#141518]">Gather evidence</p>
                       <p className="mt-0.5 text-[#767d8d]">Logs, events &amp; anomaly scores</p>
                     </li>
                     <li className="rounded-lg bg-[#fafaf8] p-2.5">
-                      <span className="font-mono text-[10px] font-semibold text-[#767d8d]">02</span>
+                      <span className="font-mono text-[11.5px] font-semibold text-[#767d8d]">02</span>
                       <p className="mt-0.5 font-medium text-[#141518]">Cite runbooks</p>
                       <p className="mt-0.5 text-[#767d8d]">Qdrant RAG + past incidents</p>
                     </li>
                     <li className="rounded-lg bg-[#fafaf8] p-2.5">
-                      <span className="font-mono text-[10px] font-semibold text-[#767d8d]">03</span>
+                      <span className="font-mono text-[11.5px] font-semibold text-[#767d8d]">03</span>
                       <p className="mt-0.5 font-medium text-[#141518]">Safe action</p>
                       <p className="mt-0.5 text-[#767d8d]">Dry-run diff &amp; approval</p>
                     </li>
@@ -997,7 +997,7 @@ export default function HomePage() {
                     </span>
                   </div>
                   {liveText ? (
-                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-[#252d3d] bg-[#0e1117] px-3.5 py-3 font-mono text-[11px] leading-5 text-emerald-200">
+                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-[#252d3d] bg-[#0e1117] px-3.5 py-3 font-mono text-xs leading-5 text-emerald-200">
                       {liveText}
                     </pre>
                   ) : (
@@ -1023,7 +1023,7 @@ export default function HomePage() {
                       <p className="truncate font-mono text-xs font-semibold text-[#141518]">
                         {result.pod.namespace}/{result.pod.name}
                       </p>
-                      <p className="text-[11px] text-[#767d8d]">
+                      <p className="text-xs text-[#767d8d]">
                         {result.pod.reason || result.pod.phase}
                         {result.pod.restart_count > 0
                           ? ` · ${result.pod.restart_count} restarts`
@@ -1053,7 +1053,7 @@ export default function HomePage() {
 
                   {/* kubectl Commands Terminal */}
                   <div>
-                    <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#767d8d]">
+                    <h3 className="mb-2 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#767d8d]">
                       kubectl commands
                     </h3>
                     <ul className="space-y-1.5">
@@ -1062,7 +1062,7 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => void copyCommand(command)}
-                            className="group flex w-full items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#0e1117] px-3 py-2 text-left font-mono text-[11px] text-slate-100 transition hover:border-slate-500"
+                            className="group flex w-full items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#0e1117] px-3 py-2 text-left font-mono text-xs text-slate-100 transition hover:border-slate-500"
                             title="Copy to clipboard"
                           >
                             <span className="min-w-0 flex-1 break-all">
@@ -1118,7 +1118,7 @@ export default function HomePage() {
                       <summary className="cursor-pointer px-3.5 py-2.5 font-mono text-xs text-slate-300 hover:text-white">
                         Previous container logs
                       </summary>
-                      <pre className="max-h-52 overflow-auto whitespace-pre-wrap border-t border-white/10 px-3.5 py-3 font-mono text-[11px] leading-5 text-slate-300">
+                      <pre className="max-h-52 overflow-auto whitespace-pre-wrap border-t border-white/10 px-3.5 py-3 font-mono text-xs leading-5 text-slate-300">
                         {result.logs.previous}
                       </pre>
                     </details>
@@ -1136,7 +1136,7 @@ export default function HomePage() {
 function Block({ title, body }: { title: string; body: string }) {
   return (
     <div>
-      <h3 className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#767d8d]">
+      <h3 className="mb-1 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#767d8d]">
         {title}
       </h3>
       <p className="text-[13px] leading-6 text-[#141518]">{body}</p>
@@ -1148,7 +1148,7 @@ function CitationsList({ citations }: { citations: Citation[] }) {
   if (!citations.length) {
     return (
       <div>
-        <h3 className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#767d8d]">
+        <h3 className="mb-1 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#767d8d]">
           Citations
         </h3>
         <p className="text-xs text-[#767d8d]">
@@ -1161,7 +1161,7 @@ function CitationsList({ citations }: { citations: Citation[] }) {
     <div>
       <div className="mb-2 flex items-center gap-1.5">
         <BookOpen className="h-3.5 w-3.5 text-[#767d8d]" />
-        <h3 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#767d8d]">
+        <h3 className="font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#767d8d]">
           Runbook &amp; incident citations ({citations.length})
         </h3>
       </div>
@@ -1178,13 +1178,13 @@ function CitationsList({ citations }: { citations: Citation[] }) {
                   <span className="font-normal text-[#4e5463]"> — {citation.section}</span>
                 ) : null}
               </p>
-              <p className="mt-0.5 font-mono text-[10px] text-[#767d8d]">
+              <p className="mt-0.5 font-mono text-[11.5px] text-[#767d8d]">
                 {citation.source}
                 {citation.kind ? ` · ${citation.kind}` : ""}
               </p>
             </div>
             {typeof citation.score === "number" && (
-              <span className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#4e5463] ring-1 ring-[#e4e4dd] tabular-nums">
+              <span className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-[#4e5463] ring-1 ring-[#e4e4dd] tabular-nums">
                 {citation.score.toFixed(2)}
               </span>
             )}
@@ -1198,26 +1198,26 @@ function CitationsList({ citations }: { citations: Citation[] }) {
 function AnomalyDetails({ item }: { item: AnomalyScore }) {
   return (
     <div>
-      <h3 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#767d8d]">
+      <h3 className="mb-1.5 font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#767d8d]">
         Anomaly telemetry
       </h3>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e4e4dd] bg-[#fafaf8] px-3.5 py-3">
         <span
-          className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ring-1 tabular-nums ${scoreTone(item.score, item.is_anomaly)}`}
+          className={`rounded-md px-2 py-0.5 font-mono text-xs font-medium ring-1 tabular-nums ${scoreTone(item.score, item.is_anomaly)}`}
         >
           {item.is_anomaly ? "flagged" : "ok"} · {item.score.toFixed(2)}
         </span>
         <SparklineChart series={item.series} flagged={item.is_anomaly} />
         <ul className="min-w-0 flex-1 space-y-0.5 text-xs text-[#4e5463]">
           {item.contributing_features.slice(0, 3).map((feat) => (
-            <li key={feat.name} className="font-mono text-[11px]">
+            <li key={feat.name} className="font-mono text-xs">
               {feat.name}: {feat.value.toFixed(2)} ({feat.direction}, z={feat.zscore.toFixed(1)})
             </li>
           ))}
           {(item.lifecycle_signals ?? []).slice(-3).map((signal) => (
             <li
               key={`${signal.kind}-${signal.at}-${signal.pod ?? ""}`}
-              className="text-[11px] text-rose-700"
+              className="text-xs text-rose-700"
             >
               {signalLabel(signal)}
               {signal.pod ? ` · ${signal.pod}` : ""}

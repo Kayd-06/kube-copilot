@@ -79,7 +79,7 @@ export function AppShell({
             <p className="truncate text-sm font-semibold tracking-tight text-[#141518]">
               Kube Copilot
             </p>
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[#767d8d]">
+            <p className="font-mono text-[11.5px] uppercase tracking-wider text-[#5f6675]">
               SRE Workbench
             </p>
           </div>
@@ -87,7 +87,7 @@ export function AppShell({
 
         <nav className="flex-1 space-y-6 px-3 py-4" aria-label="Primary">
           <div>
-            <p className="mb-2 px-2 font-mono text-[10px] font-medium uppercase tracking-widest text-[#767d8d]">
+            <p className="mb-2 px-2 font-mono text-[11.5px] font-medium uppercase tracking-widest text-[#5f6675]">
               Console
             </p>
             <ul className="space-y-1">
@@ -106,7 +106,7 @@ export function AppShell({
                   </span>
                   {typeof unhealthyCount === "number" && (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                      className={`rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                         isHome
                           ? unhealthyCount > 0
                             ? "bg-rose-500/25 text-rose-200"
@@ -141,7 +141,7 @@ export function AppShell({
 
           {isHome && (
             <div>
-              <p className="mb-2 px-2 font-mono text-[10px] font-medium uppercase tracking-widest text-[#767d8d]">
+              <p className="mb-2 px-2 font-mono text-[11.5px] font-medium uppercase tracking-widest text-[#5f6675]">
                 Jump to
               </p>
               <ul className="space-y-1 text-xs">
@@ -150,7 +150,7 @@ export function AppShell({
                     href="#topology"
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[#4e5463] transition-colors hover:bg-[#efefea] hover:text-[#141518]"
                   >
-                    <Box className="h-3.5 w-3.5 text-[#767d8d]" />
+                    <Box className="h-3.5 w-3.5 text-[#5f6675]" />
                     3D Cluster Map
                   </a>
                 </li>
@@ -160,11 +160,11 @@ export function AppShell({
                     className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[#4e5463] transition-colors hover:bg-[#efefea] hover:text-[#141518]"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Layers className="h-3.5 w-3.5 text-[#767d8d]" />
+                      <Layers className="h-3.5 w-3.5 text-[#5f6675]" />
                       Pods &amp; Anomalies
                     </span>
                     {typeof flaggedCount === "number" && flaggedCount > 0 && (
-                      <span className="font-mono text-[10px] text-amber-700 tabular-nums">
+                      <span className="font-mono text-[11.5px] text-amber-700 tabular-nums">
                         {flaggedCount}
                       </span>
                     )}
@@ -175,7 +175,7 @@ export function AppShell({
                     href="#inspector"
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[#4e5463] transition-colors hover:bg-[#efefea] hover:text-[#141518]"
                   >
-                    <Terminal className="h-3.5 w-3.5 text-[#767d8d]" />
+                    <Terminal className="h-3.5 w-3.5 text-[#5f6675]" />
                     Diagnosis &amp; Actions
                   </a>
                 </li>
@@ -204,14 +204,14 @@ export function AppShell({
                     ? "Syncing…"
                     : "Cluster Connected"}
               </span>
-              <ShieldCheck className="h-3.5 w-3.5 text-[#767d8d]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#5f6675]" />
             </div>
             {lastUpdated && (
-              <p className="mt-1 font-mono text-[10px] text-[#767d8d] tabular-nums">
+              <p className="mt-1 font-mono text-[11.5px] text-[#5f6675] tabular-nums">
                 Updated {lastUpdated}
               </p>
             )}
-            <div className="mt-2 flex items-center justify-between border-t border-[#efefea] pt-2 font-mono text-[10px] text-[#767d8d]">
+            <div className="mt-2 flex items-center justify-between border-t border-[#efefea] pt-2 font-mono text-[11.5px] text-[#5f6675]">
               <span>
                 <kbd className="rounded border border-[#d1d1c8] bg-[#f5f5f2] px-1 py-0.5 text-[#141518]">
                   /
@@ -243,7 +243,7 @@ export function AppShell({
                   {title}
                 </h1>
                 {subtitle && (
-                  <span className="hidden truncate text-xs text-[#767d8d] md:inline">
+                  <span className="hidden truncate text-xs text-[#5f6675] md:inline">
                     — {subtitle}
                   </span>
                 )}
