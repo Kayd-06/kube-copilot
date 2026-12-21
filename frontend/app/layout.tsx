@@ -13,14 +13,17 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Kube Copilot",
-  description: "AI incident copilot for Kubernetes — diagnose unhealthy pods with an LLM.",
+  title: "Kube Copilot — Kubernetes Incident Workbench",
+  description:
+    "AI incident copilot for Kubernetes: diagnose unhealthy pods with RAG runbook citations, Isolation Forest anomaly detection, and gated safe remediation.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${mono.variable} min-h-screen antialiased`}>
+      <body
+        className={`${sans.variable} ${mono.variable} min-h-screen bg-[#f5f5f2] text-[#141518] antialiased selection:bg-blue-100 selection:text-blue-950`}
+      >
         {children}
       </body>
     </html>
