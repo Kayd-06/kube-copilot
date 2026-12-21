@@ -479,7 +479,10 @@ export default function HomePage() {
                             {item.summary}
                           </p>
                           {item.pods.length > 0 && (
-                            <p className="mt-1 break-all font-mono text-[11.5px] leading-4 text-[#5f6675]">
+                            <p
+                              title={item.pods.join(", ")}
+                              className="mt-1 truncate font-mono text-[11.5px] leading-4 text-[#5f6675]"
+                            >
                               pods: {item.pods.join(", ")}
                             </p>
                           )}
@@ -922,14 +925,6 @@ export default function HomePage() {
                 <Terminal className="h-4 w-4 text-[#141518]" />
                 <h2 className="whitespace-nowrap text-sm font-semibold text-[#141518]">Diagnosis &amp; Remediation</h2>
               </div>
-              {selectedLabel && (
-                <span
-                  title={selectedLabel}
-                  className="min-w-0 truncate rounded bg-[#efefea] px-2 py-0.5 text-right font-mono text-xs text-[#4e5463]"
-                >
-                  {selectedLabel}
-                </span>
-              )}
             </div>
 
             <div className="max-h-[calc(100vh-8.5rem)] overflow-y-auto px-5 py-5">

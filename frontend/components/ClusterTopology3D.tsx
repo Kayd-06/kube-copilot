@@ -989,6 +989,11 @@ export function ClusterTopology3D({
         />
 
 
+        {/* Interaction hint */}
+        <div className="pointer-events-none absolute bottom-2.5 left-3 z-10 rounded-md border border-[#dcdcd4] bg-white/90 px-2 py-1 text-[11.5px] font-medium text-[#4e5463] shadow-2xs">
+          Drag to rotate · scroll to zoom · click a pod to diagnose
+        </div>
+
         {/* Hover tooltip */}
         {hovered && (
           <div
@@ -1043,13 +1048,6 @@ export function ClusterTopology3D({
             </span>
           ))}
         </div>
-        <span className="flex items-center gap-3 text-[#5b6272]">
-          <span>
-          {disruptions.length > 0
-            ? disruptions.length + " workload disruption" + (disruptions.length === 1 ? "" : "s")
-            : "No active disruptions"}
-          </span>
-        </span>
       </div>
     </div>
   );
