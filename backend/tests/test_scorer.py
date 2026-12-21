@@ -91,3 +91,16 @@ def test_range_guard_flags_pegged_cpu_on_idle_trained_model():
     assert with_guard.score_window("ns", "idle", _idle_window(0.002)).score < 0.99
     # The plain forest is the same model minus the guard; it must still score.
     assert without.score_window("ns", "busy", pegged).raw_score is not None
+
+
+def test_committed_model_loads_with_installed_sklearn():
+    """The model committed at backend/models must load with the scikit-learn that requirements.txt installs.
+
+    scikit-learn 1.10 cannot unpickle trees saved by 1.9.x, which made /anomalies return 503.
+    """
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "models" / "isolation_forest.joblib"
+    assert path.is_file(), path
+    scorer = AnomalyScorer(settings=Settings(anomaly_model_path=str(path)))
+    assert scorer.loaded, scorer.missing_message
