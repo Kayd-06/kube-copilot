@@ -7,6 +7,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-22
+
+### Changed
+
+- **Dependency updates.** Applied the updates from the open Dependabot PRs in #50: GitHub Actions (docker/* actions, azure/setup-helm v5), base images (python 3.13-slim, node 26-alpine), Next 16 and TypeScript 7 in the frontend, higher minimum versions for the Python packages, and Terraform AWS provider 6 and Helm provider 3 (the Helm provider config was migrated to the v3 syntax).
+
 ### Added
 
 - **Multiple backend replicas with safe actions.** New shared mode (`ACTIONS_STORE_BACKEND=kubernetes`, Helm `actions.sharedState.enabled=true`): action records and audit events are ConfigMaps, the approve/reject decision lock is a coordination.k8s.io Lease, and failed sign-in counts are a ConfigMap, all in the release namespace and written with optimistic concurrency. Approver sessions need a shared `ACTIONS_AUTH_SECRET` in this mode (the chart generates and keeps one if none is configured); without it sign-in and approvals fail closed. The chart allows `backend.replicaCount > 1` with actions enabled only in shared mode, and adds a Role limited to `get/list/create/update` on ConfigMaps and Leases in the release namespace. The default (`sqlite`, one replica) is unchanged.

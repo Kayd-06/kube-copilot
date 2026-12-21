@@ -18,4 +18,4 @@ terraform plan
 
 When you are done: `terraform destroy`.
 
-The SSH private key and kubeconfig are written next to this module and are gitignored. Images default to `ghcr.io/kayd-06/kube-copilot-{backend,frontend}:0.4.0`, which are published by the GitHub Actions workflow on `main` and on version tags.
+The SSH private key and kubeconfig are written next to this module and are gitignored. Images default to `ghcr.io/kayd-06/kube-copilot-{backend,frontend}:1.0.0`, which are published by the GitHub Actions workflow on `main` and on version tags.
