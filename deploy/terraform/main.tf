@@ -165,37 +165,41 @@ resource "helm_release" "kube_copilot" {
   wait             = true
   timeout          = 600
 
-  set {
-    name  = "backend.image.repository"
-    value = var.image_repository_backend
-  }
-  set {
-    name  = "backend.image.tag"
-    value = var.image_tag
-  }
-  set {
-    name  = "backend.image.pullPolicy"
-    value = "IfNotPresent"
-  }
-  set {
-    name  = "frontend.image.repository"
-    value = var.image_repository_frontend
-  }
-  set {
-    name  = "frontend.image.tag"
-    value = var.image_tag
-  }
-  set {
-    name  = "llm.baseUrl"
-    value = var.llm_base_url
-  }
-  set {
-    name  = "llm.model"
-    value = var.llm_model
-  }
+  set = [
+    {
+      name  = "backend.image.repository"
+      value = var.image_repository_backend
+    },
+    {
+      name  = "backend.image.tag"
+      value = var.image_tag
+    },
+    {
+      name  = "backend.image.pullPolicy"
+      value = "IfNotPresent"
+    },
+    {
+      name  = "frontend.image.repository"
+      value = var.image_repository_frontend
+    },
+    {
+      name  = "frontend.image.tag"
+      value = var.image_tag
+    },
+    {
+      name  = "llm.baseUrl"
+      value = var.llm_base_url
+    },
+    {
+      name  = "llm.model"
+      value = var.llm_model
+    },
+  ]
 
-  set_sensitive {
-    name  = "llm.apiKey"
-    value = var.llm_api_key
-  }
+  set_sensitive = [
+    {
+      name  = "llm.apiKey"
+      value = var.llm_api_key
+    },
+  ]
 }
