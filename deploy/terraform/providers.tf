@@ -6,7 +6,7 @@ provider "aws" {
 # has been fetched (see main.tf). terraform validate does not need a live
 # cluster; do not terraform apply from CI.
 provider "helm" {
-  kubernetes {
+  kubernetes = {
     config_path = local.kubeconfig_path
   }
 }
