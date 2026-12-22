@@ -7,15 +7,21 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-22
+
+### Added
+
+- **Redesigned Incident Workbench dashboard (#54).** The dashboard is now a full-width SRE workbench with a sticky navigation rail and command bar, an interactive 3D cluster topology map (drag to orbit, camera presets, zoom, hover tooltips, click a pod to diagnose), a KPI strip (unhealthy pods, flagged anomalies, disruptions, affected namespaces), tabbed Unhealthy pods / Anomalies / Disruptions views with namespace filter pills, and a sticky Diagnosis & Remediation inspector. The audit log view gains summary metrics, status filter pills and search, and the approver sign-in and dry-run diffs are restyled. Adds the `lucide-react` dependency.
+
 ### Changed
 
-- **Sign-in to read proposals and the audit log.** While approver authentication is on (the default), `GET /actions`, `GET /actions/{id}` and `GET /audit` need `Authorization: Bearer <token>` from a signed-in approver, checked the same way as approve/reject: 401 without a valid token, 503 when no approvers are configured. With `ACTIONS_APPROVER_AUTH_REQUIRED=false` reads stay open as before. Shared (multi-replica) mode behaves the same. `/actions/config`, health, diagnosis, anomaly and disruption endpoints stay public; they return no action or audit data. The dashboard's audit log page asks for sign-in with the existing sign-in form and sends the token, and proposal cards fetch details and timelines with the token. **Breaking for API clients** that read these endpoints without a token.
+- **Sign-in to read proposals and the audit log (#53).** While approver authentication is on (the default), `GET /actions`, `GET /actions/{id}` and `GET /audit` need `Authorization: Bearer <token>` from a signed-in approver, checked the same way as approve/reject: 401 without a valid token, 503 when no approvers are configured. With `ACTIONS_APPROVER_AUTH_REQUIRED=false` reads stay open as before. Shared (multi-replica) mode behaves the same. `/actions/config`, health, diagnosis, anomaly and disruption endpoints stay public; they return no action or audit data. The dashboard's audit log page asks for sign-in with the existing sign-in form and sends the token, and proposal cards fetch details and timelines with the token. **Breaking for API clients** that read these endpoints without a token.
 
 ### Fixed
 
-- **Anomaly model failed to load with scikit-learn 1.10.** The dependency cleanup (#50) raised the minimum to `scikit-learn>=1.9.1`, and fresh installs got 1.10.0, which cannot unpickle the Isolation Forest committed at `backend/models/isolation_forest.joblib` (saved with 1.9.1). `/anomalies` and `/pods/{ns}/{name}/anomaly` returned 503 and Diagnose ran without an anomaly score, including in the published backend image. scikit-learn is now pinned to `>=1.9.1,<1.10`, and a test loads the committed model.
-- **Dependency check never ran in Helm installs.** The chart's read-only ClusterRole did not allow `get` on `services`, so `read_namespaced_service` was refused with 403 and the dependency check silently returned nothing. The ClusterRole now grants `get` on `services`.
-- **Dashboard showed "Knowledge store was unavailable" when only the anomaly score was missing.** The diagnosis stream sends a `warning` event both for an unavailable knowledge store and for an unavailable anomaly score, and the UI treated every warning as a knowledge-store failure. It now checks the warning text.
+- **Anomaly model failed to load with scikit-learn 1.10 (#52).** The dependency cleanup (#50) raised the minimum to `scikit-learn>=1.9.1`, and fresh installs got 1.10.0, which cannot unpickle the Isolation Forest committed at `backend/models/isolation_forest.joblib` (saved with 1.9.1). `/anomalies` and `/pods/{ns}/{name}/anomaly` returned 503 and Diagnose ran without an anomaly score, including in the published backend image. scikit-learn is now pinned to `>=1.9.1,<1.10`, and a test loads the committed model.
+- **Dependency check never ran in Helm installs (#52).** The chart's read-only ClusterRole did not allow `get` on `services`, so `read_namespaced_service` was refused with 403 and the dependency check silently returned nothing. The ClusterRole now grants `get` on `services`.
+- **Dashboard showed "Knowledge store was unavailable" when only the anomaly score was missing (#52).** The diagnosis stream sends a `warning` event both for an unavailable knowledge store and for an unavailable anomaly score, and the UI treated every warning as a knowledge-store failure. It now checks the warning text.
 
 ## [1.0.0] — 2026-12-22
 
@@ -161,3 +167,6 @@ Phase 1 — working core.
 
 - FastAPI backend that lists unhealthy pods and asks an LLM (Groq by default) to explain them.
 - Next.js dashboard, kind demo cluster, and intentionally broken workloads.
+
+[Unreleased]: https://github.com/Kayd-06/kube-copilot/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Kayd-06/kube-copilot/compare/v1.0.0...v1.1.0
