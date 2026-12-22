@@ -233,9 +233,13 @@ export default function HomePage() {
           onDiagnosis: (data) => {
             nextDiagnosis = data;
           },
-          onWarning: () => {
-            nextUnavailable = true;
-            setKnowledgeUnavailable(true);
+          onWarning: (detail) => {
+            // The stream also warns when the anomaly score is unavailable; only a
+            // knowledge-store warning means the diagnosis ran without runbooks.
+            if (/knowledge store|rag is disabled/i.test(detail)) {
+              nextUnavailable = true;
+              setKnowledgeUnavailable(true);
+            }
           },
           onError: (detail) => {
             setDiagError(detail);

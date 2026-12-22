@@ -195,9 +195,9 @@ async function postJson<T>(path: string, body?: unknown, token?: string | null):
   return response.json();
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(await readError(response));
+async function getJson<T>(path: string, token?: string | null): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, { headers: authHeaders(token), cache: "no-store" });
+  if (!response.ok) throw new ApiError(response.status, await readError(response));
   return response.json();
 }
 
@@ -210,11 +210,14 @@ export const proposeActions = (namespace: string, name: string, actor?: string, 
     token,
   );
 
-export const fetchAction = (id: string) => getJson<ActionDetail>(`/actions/${encodeURIComponent(id)}`);
+export const fetchAction = (id: string, token?: string | null) =>
+  getJson<ActionDetail>(`/actions/${encodeURIComponent(id)}`, token);
 
-export const fetchActions = (limit = 100) => getJson<{ actions: ActionRecord[]; count: number }>(`/actions?limit=${limit}`);
+export const fetchActions = (limit = 100, token?: string | null) =>
+  getJson<{ actions: ActionRecord[]; count: number }>(`/actions?limit=${limit}`, token);
 
-export const fetchAudit = (limit = 300) => getJson<{ events: AuditEvent[]; count: number }>(`/audit?limit=${limit}`);
+export const fetchAudit = (limit = 300, token?: string | null) =>
+  getJson<{ events: AuditEvent[]; count: number }>(`/audit?limit=${limit}`, token);
 
 export const approveAction = (id: string, actor?: string, token?: string | null, comment?: string) =>
   postJson<ActionRecord>(`/actions/${encodeURIComponent(id)}/approve`, { actor, comment }, token);

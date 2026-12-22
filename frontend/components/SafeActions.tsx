@@ -24,6 +24,7 @@ import {
   rejectAction,
   revertAction,
 } from "@/lib/api";
+import { clearSession, loadSession, saveSession } from "@/lib/approverSession";
 import type {
   ActionDetail,
   ActionRecord,
@@ -34,8 +35,6 @@ import type {
 } from "@/lib/types";
 
 const ACTOR_KEY = "kube-copilot.actor";
-// Session token of the signed-in approver. sessionStorage: cleared when the tab closes.
-const SESSION_KEY = "kube-copilot.approver";
 
 type Identity = {
   /** Approver auth is required by the backend. */
@@ -47,19 +46,13 @@ type Identity = {
   onAuthLost: () => void;
 };
 
-function loadSession(): ApproverSession | null {
-  try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw) as ApproverSession;
-    if (!s.token || s.expires_at * 1000 <= Date.now()) return null;
-    return s;
-  } catch {
-    return null;
-  }
-}
-
-export function SignInForm({ onSignedIn }: { onSignedIn: (s: ApproverSession) => void }) {
+export function SignInForm({
+  onSignedIn,
+  submitLabel = "Sign in to approve",
+}: {
+  onSignedIn: (s: ApproverSession) => void;
+  submitLabel?: string;
+}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -102,7 +95,7 @@ export function SignInForm({ onSignedIn }: { onSignedIn: (s: ApproverSession) =>
         className="inline-flex items-center gap-1.5 rounded-lg border border-[#d1d1c8] bg-[#f5f5f2] px-3 py-1.5 text-xs font-medium text-[#141518] transition hover:bg-[#e9e9e2] disabled:opacity-50"
       >
         <KeyRound className="h-3.5 w-3.5" />
-        {busy ? "Signing in…" : "Sign in to approve"}
+        {busy ? "Signing in…" : submitLabel}
       </button>
       {error && <span className="text-xs font-medium text-rose-600">{error}</span>}
     </form>
@@ -217,13 +210,20 @@ function ProposalCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Reading an action's details and timeline needs a signed-in approver when auth is on.
+  const needsSignIn = identity.authRequired && !identity.token;
+  const token = identity.token;
+
   const refresh = useCallback(async () => {
+    if (needsSignIn) return;
     try {
-      setAction(await fetchAction(initial.id));
+      setAction(await fetchAction(initial.id, token));
+      setError(null);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && identity.authRequired) identity.onAuthLost();
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [initial.id]);
+  }, [initial.id, needsSignIn, token, identity]);
 
   useEffect(() => {
     void refresh();
@@ -376,12 +376,17 @@ function ProposalCard({
 
       {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
 
-      {action.timeline.length > 0 && (
+      {(action.timeline.length > 0 || needsSignIn) && (
         <details className="group pt-1">
           <summary className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#4e5463] hover:text-[#141518]">
             <ChevronRight className="h-3.5 w-3.5 transition group-open:rotate-90" />
-            Timeline ({action.timeline.length})
+            Timeline{action.timeline.length > 0 ? ` (${action.timeline.length})` : ""}
           </summary>
+          {needsSignIn && (
+            <p className="mt-2 pl-1 text-xs text-[#767d8d]">
+              Sign in as an approver to see this action&apos;s timeline.
+            </p>
+          )}
           <div className="mt-2 pl-1">
             <Timeline events={action.timeline} />
           </div>
@@ -406,7 +411,7 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
     if (saved) {
       fetchApproverMe(saved.token)
         .then(() => setSession(saved))
-        .catch(() => window.sessionStorage.removeItem(SESSION_KEY));
+        .catch(() => clearSession());
     }
     fetchActionsConfig().then(setConfig).catch(() => setConfig(null));
   }, []);
@@ -418,7 +423,7 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
   }, [namespace, pod]);
 
   const signOut = () => {
-    window.sessionStorage.removeItem(SESSION_KEY);
+    clearSession();
     setSession(null);
   };
 
@@ -507,11 +512,11 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
               ) : (
                 <div className="space-y-2 rounded-lg border border-[#e4e4dd] bg-white p-3">
                   <p className="text-xs font-medium text-[#4e5463]">
-                    Sign in as an approver to approve or reject a fix.
+                    Sign in as an approver to approve or reject a fix, and to see action details and the audit log.
                   </p>
                   <SignInForm
                     onSignedIn={(s) => {
-                      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+                      saveSession(s);
                       setSession(s);
                     }}
                   />
