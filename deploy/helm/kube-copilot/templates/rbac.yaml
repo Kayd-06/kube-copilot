@@ -9,6 +9,10 @@ rules:
   - apiGroups: [""]
     resources: ["pods", "pods/log", "events"]
     verbs: ["get", "list", "watch"]
+  # Dependency check: Services named in the pod's env (read_namespaced_service).
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get"]
   # Lifecycle detector: desired vs available replicas and ReplicaSet age.
   - apiGroups: ["apps"]
     resources: ["deployments", "replicasets"]
