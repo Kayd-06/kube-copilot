@@ -13,6 +13,7 @@ import {
   rejectAction,
   revertAction,
 } from "@/lib/api";
+import { clearSession, loadSession, saveSession } from "@/lib/approverSession";
 import type {
   ActionDetail,
   ActionRecord,
@@ -23,8 +24,6 @@ import type {
 } from "@/lib/types";
 
 const ACTOR_KEY = "kube-copilot.actor";
-// Session token of the signed-in approver. sessionStorage: cleared when the tab closes.
-const SESSION_KEY = "kube-copilot.approver";
 
 type Identity = {
   /** Approver auth is required by the backend. */
@@ -36,19 +35,7 @@ type Identity = {
   onAuthLost: () => void;
 };
 
-function loadSession(): ApproverSession | null {
-  try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw) as ApproverSession;
-    if (!s.token || s.expires_at * 1000 <= Date.now()) return null;
-    return s;
-  } catch {
-    return null;
-  }
-}
-
-function SignInForm({ onSignedIn }: { onSignedIn: (s: ApproverSession) => void }) {
+export function SignInForm({ onSignedIn }: { onSignedIn: (s: ApproverSession) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -188,13 +175,20 @@ function ProposalCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Reading an action's details and timeline needs a signed-in approver when auth is on.
+  const needsSignIn = identity.authRequired && !identity.token;
+  const token = identity.token;
+
   const refresh = useCallback(async () => {
+    if (needsSignIn) return;
     try {
-      setAction(await fetchAction(initial.id));
+      setAction(await fetchAction(initial.id, token));
+      setError(null);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && identity.authRequired) identity.onAuthLost();
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [initial.id]);
+  }, [initial.id, needsSignIn, token, identity]);
 
   useEffect(() => {
     void refresh();
@@ -320,6 +314,9 @@ function ProposalCard({
       {error && <p className="text-xs text-rose-300">{error}</p>}
       <details>
         <summary className="cursor-pointer text-xs text-slate-500">Timeline</summary>
+        {needsSignIn && (
+          <p className="mt-2 text-xs text-slate-500">Sign in as an approver to see this action&apos;s timeline.</p>
+        )}
         <div className="mt-2">
           <Timeline events={action.timeline} />
         </div>
@@ -343,7 +340,7 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
     if (saved) {
       fetchApproverMe(saved.token)
         .then(() => setSession(saved))
-        .catch(() => window.sessionStorage.removeItem(SESSION_KEY));
+        .catch(() => clearSession());
     }
     fetchActionsConfig()
       .then(setConfig)
@@ -351,7 +348,7 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
   }, []);
 
   const signOut = () => {
-    window.sessionStorage.removeItem(SESSION_KEY);
+    clearSession();
     setSession(null);
   };
 
@@ -417,10 +414,12 @@ export function SafeActionsPanel({ namespace, pod }: { namespace: string; pod: s
                 </p>
               ) : (
                 <>
-                  <p className="text-xs text-slate-500">Sign in as an approver to approve or reject a fix.</p>
+                  <p className="text-xs text-slate-500">
+                    Sign in as an approver to approve or reject a fix, and to see action details and the audit log.
+                  </p>
                   <SignInForm
                     onSignedIn={(sn) => {
-                      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(sn));
+                      saveSession(sn);
                       setSession(sn);
                     }}
                   />

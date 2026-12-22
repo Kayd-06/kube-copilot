@@ -22,7 +22,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to develop, [docs/DEMO.md](docs/D
 - **Diagnoses with citations.** A Groq LLM (default `openai/gpt-oss-120b`) streams a root cause, a suggested fix and `kubectl` commands, citing runbooks and past incidents retrieved from Qdrant.
 - **Flags anomalies early.** An Isolation Forest over Prometheus metrics, combined with an event-based pod-disruption detector, flags problems such as a memory leak before the pod dies.
 - **Proposes safe fixes.** The LLM picks from allowlisted actions (rollback, rolling restart, bounded scale, delete one crashlooping pod) for Deployments, StatefulSets and DaemonSets. Policy is checked in code, and every change is dry-run on the API server and shown as a diff.
-- **Requires a signed-in approver.** Approve and reject need an approver account, and the audit log records that account. Nothing changes in the cluster until someone approves.
+- **Requires a signed-in approver.** Approve and reject need an approver account, and the audit log records that account. Reading proposals, action details and the audit log needs a signed-in approver too. Nothing changes in the cluster until someone approves.
 - **Verifies and records.** After a fix runs, the backend checks recovery and writes every step to an audit log.
 - **Runs more than one backend copy.** With shared state turned on, replicas share action records, the audit log, the approval lock and failed sign-in counts through the Kubernetes API.
 - **Is measured.** An LLM eval harness replays frozen incidents, including held-out sets written before the runs, and every diagnosis is hand-checked.
@@ -396,7 +396,7 @@ Off by default. Turn it on with `ACTIONS_ENABLED=true` (host) or `--set actions.
 3. Allowed proposals are dry-run on the API server (`dryRun=All`) and shown as a before/after diff.
 4. **Approve** or **Reject** after signing in as an approver. Approver authentication is on by default: approvers are configured accounts with hashed passwords (or API tokens), sign-in returns a signed bearer token, and the audit log records the authenticated account instead of a typed name. Approval re-checks the policy on fresh state and enforces the kill switch (`ACTIONS_KILL_SWITCH`), a 15-minute TTL, one action in flight per workload, a 120 s per-workload cooldown and an hourly cap.
 5. After execution the backend watches the workload (ready/available/updated replicas, bad pods, new restarts, lifecycle disruption signals) for up to 180 s and marks it **resolved** after 20 s of stable health, with the time to recovery. Scale and rollback can be reverted through a new proposal that needs its own approval.
-6. Every step lands in a SQLite audit log: `GET /audit`, `GET /actions/{id}` and the `/audit` page.
+6. Every step lands in a SQLite audit log: `GET /audit`, `GET /actions/{id}` and the `/audit` page. While approver authentication is on, these reads need a signed-in approver, and the dashboard asks for sign-in.
 
 Helm only grants write RBAC when `actions.enabled=true`, as one namespaced `Role` per entry in `actions.namespaces` with `patch deployments`, `get/patch deployments/scale`, `delete pods`, and for StatefulSets/DaemonSets `get/patch statefulsets,daemonsets`, `get/patch statefulsets/scale` and `get/list controllerrevisions`. The chart refuses to render with `kube-system` or another denied namespace. More than one backend replica is allowed only with `actions.sharedState.enabled=true`, which keeps action records, the audit log, the decision lock and failed sign-in counts in ConfigMaps and a Lease through the Kubernetes API ([details](docs/SAFE_ACTIONS.md#multiple-backend-replicas)).
 
@@ -573,11 +573,11 @@ tokens per model.
 | `GET`  | `/knowledge/search?q=` | Debug search over runbooks and incidents. Optional `&k=5`. |
 | `GET`  | `/actions/config` | Safe-actions settings: enabled, kill switch, namespaces, scale bounds, cooldown. |
 | `POST` | `/pods/{namespace}/{name}/actions/propose` | Ask the LLM for remediation; returns policy-checked, dry-run proposals. HTTP 403 when actions are disabled. |
-| `GET`  | `/actions`, `/actions/{id}` | Proposals and their status; the detail includes the audit timeline and verification samples. |
+| `GET`  | `/actions`, `/actions/{id}` | Proposals and their status; the detail includes the audit timeline and verification samples. Needs `Authorization: Bearer <token>` from a signed-in approver while approver authentication is on (401 otherwise, 503 if no approvers are configured). |
 | `POST` | `/auth/login`, `GET` `/auth/me` | Approver sign-in: returns a bearer token; `/auth/me` returns the signed-in approver. |
 | `POST` | `/actions/{id}/approve`, `/actions/{id}/reject` | Needs `Authorization: Bearer <token>` from a signed-in approver (401 otherwise, 503 if no approvers are configured). Optional body `{"comment": "..."}`. 409 if not approvable, 423 kill switch, 429 cooldown or hourly cap. |
 | `POST` | `/actions/{id}/revert` | Creates a new proposal that undoes a scale or rollback. Needs its own approval. |
-| `GET`  | `/audit` | Append-only audit log. Optional `?action_id=` and `?limit=`. |
+| `GET`  | `/audit` | Append-only audit log. Optional `?action_id=` and `?limit=`. Needs a signed-in approver, like `GET /actions`. |
 
 A diagnosis looks like:
 
@@ -646,9 +646,9 @@ If you really want Compose to reach kind, change the server URL in the mounted k
 
 **Phase 4 — DevOps polish.** Helm chart, GitHub Actions (tests, Helm lint, kind e2e, GHCR publish, Trivy), Terraform for a single-node k3s VM, Grafana dashboards, and `/metrics` on the API. Next steps that are *not* in this repo yet: evaluating the detector on real cluster metrics, and a published live demo environment.
 
-**Since then.** Real-data training on Chaos Mesh runs, a pod-disruption detector driven by Kubernetes events, and human-in-the-loop safe actions (LLM tool calling restricted to four actions, policy in code, server-side dry run, approval, verification, audit log), and an LLM evaluation harness on 38 frozen kind incidents. Approver authentication was added later: approve/reject need a signed-in approver, and the audit log records that account. Safe actions were later extended to StatefulSets and DaemonSets, and more than one backend replica can share action state through the Kubernetes API.
+**Since then.** Real-data training on Chaos Mesh runs, a pod-disruption detector driven by Kubernetes events, and human-in-the-loop safe actions (LLM tool calling restricted to four actions, policy in code, server-side dry run, approval, verification, audit log), and an LLM evaluation harness on 38 frozen kind incidents. Approver authentication was added later: approve/reject need a signed-in approver, and the audit log records that account. Safe actions were later extended to StatefulSets and DaemonSets, and more than one backend replica can share action state through the Kubernetes API. Reading proposals and the audit log now needs a signed-in approver as well.
 
-**Not done yet:** a published live demo environment; a demo video with narration (the video above is captioned); single sign-on for approvers, and sign-in for reading proposals and the audit log; chat approvals (for example Slack, Discord or a webhook); automatic cleanup of the ConfigMaps that shared state creates; tracing LLM calls (for example Langfuse).
+**Not done yet:** a published live demo environment; a demo video with narration (the video above is captioned); single sign-on for approvers; chat approvals (for example Slack, Discord or a webhook); automatic cleanup of the ConfigMaps that shared state creates; tracing LLM calls (for example Langfuse).
 
 ## License
 

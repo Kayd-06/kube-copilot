@@ -78,6 +78,39 @@ def _actor(
     return Actor(declared, False, "self_declared")
 
 
+def _require_reader(auth: ApproverAuth, authorization: str | None) -> None:
+    """Reading proposals, action details and the audit log needs a signed-in approver.
+
+    Only enforced when approver auth is required. Uses the same token check and the
+    same status codes as approve/reject: 401 without a valid token, 503 when auth is
+    required but no approvers are configured (or the configuration is broken).
+    """
+    if not auth.required:
+        return
+    if auth.authenticate(authorization) is not None:
+        return
+    if authorization:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired approver token. Sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not auth.configured:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Approver authentication is required but no approvers are configured"
+                + (f" ({auth.config_error})" if auth.config_error else "")
+                + ". Set ACTIONS_APPROVERS (see docs/SAFE_ACTIONS.md)."
+            ),
+        )
+    raise HTTPException(
+        status_code=401,
+        detail="Sign in as an approver to read proposals and the audit log.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 def _audit_actor(actor: Actor) -> dict:
     return {"authenticated": actor.authenticated, "auth_method": actor.method}
 
@@ -121,8 +154,11 @@ def list_actions(
     status: str | None = Query(default=None),
     namespace: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=500),
+    authorization: str | None = Header(default=None),
     service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
 ) -> ActionsListResponse:
+    _require_reader(auth, authorization)
     try:
         items = service.store.list(status=status, namespace=namespace, limit=limit)
     except K8sUnavailableError as exc:
@@ -131,7 +167,13 @@ def list_actions(
 
 
 @router.get("/actions/{action_id}", response_model=ActionDetail)
-def get_action(action_id: str, service: ActionService = Depends(get_action_service)) -> ActionDetail:
+def get_action(
+    action_id: str,
+    authorization: str | None = Header(default=None),
+    service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
+) -> ActionDetail:
+    _require_reader(auth, authorization)
     try:
         return service.detail(action_id)
     except (ActionError, K8sUnavailableError) as exc:
@@ -191,8 +233,11 @@ def revert_action(
 def audit_log(
     action_id: str | None = Query(default=None),
     limit: int = Query(default=200, ge=1, le=2000),
+    authorization: str | None = Header(default=None),
     service: ActionService = Depends(get_action_service),
+    auth: ApproverAuth = Depends(get_approver_auth),
 ) -> AuditResponse:
+    _require_reader(auth, authorization)
     try:
         events = service.store.audit_events(action_id=action_id, limit=limit)
     except K8sUnavailableError as exc:
