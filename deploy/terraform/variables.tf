@@ -68,5 +68,5 @@ variable "image_repository_frontend" {
 
 variable "image_tag" {
   type    = string
-  default = "1.0.0"
+  default = "1.1.0"
 }
