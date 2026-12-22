@@ -7,6 +7,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Fixed
+
+- **Anomaly model failed to load with scikit-learn 1.10.** The dependency cleanup (#50) raised the minimum to `scikit-learn>=1.9.1`, and fresh installs got 1.10.0, which cannot unpickle the Isolation Forest committed at `backend/models/isolation_forest.joblib` (saved with 1.9.1). `/anomalies` and `/pods/{ns}/{name}/anomaly` returned 503 and Diagnose ran without an anomaly score, including in the published backend image. scikit-learn is now pinned to `>=1.9.1,<1.10`, and a test loads the committed model.
+- **Dependency check never ran in Helm installs.** The chart's read-only ClusterRole did not allow `get` on `services`, so `read_namespaced_service` was refused with 403 and the dependency check silently returned nothing. The ClusterRole now grants `get` on `services`.
+- **Dashboard showed "Knowledge store was unavailable" when only the anomaly score was missing.** The diagnosis stream sends a `warning` event both for an unavailable knowledge store and for an unavailable anomaly score, and the UI treated every warning as a knowledge-store failure. It now checks the warning text.
+
 ## [1.0.0] — 2026-12-22
 
 ### Changed
